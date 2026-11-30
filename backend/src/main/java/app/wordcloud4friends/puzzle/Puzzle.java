@@ -1,0 +1,12 @@
+package app.wordcloud4friends.puzzle;
+
+import java.util.List;
+
+/**
+ * Ein Rätsel: eine Gemeinsamkeit und die Wörter, die nacheinander eingeblendet werden.
+ *
+ * @param words von vage (zuerst eingeblendet) nach eindeutig (zuletzt) sortiert
+ * @param difficulty 1 = leicht, 2 = mittel, 3 = schwer
+ */
+public record Puzzle(String id, String answer, List<String> acceptedAnswers, int difficulty, List<String> words) {
+}

@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Großbildschirm</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body class="screen">
+<main>
+  <div class="row" style="justify-content:space-between;align-items:flex-start">
+    <div>
+      <h1>WordCloud<span class="w4">4</span>Friends</h1>
+      <p class="lead">Mit dem Handy scannen oder Code eingeben:</p>
+      <div class="code" id="code"></div>
+      <p class="muted" id="count"></p>
+    </div>
+    <img class="qr" id="qr" alt="QR-Code zum Beitreten">
+  </div>
+  <div class="teams" id="teams" style="margin-top:24px"></div>
+</main>
+<script src="js/common.js"></script>
+<script>
+  const code = (param('code') || '').toUpperCase();
+  document.getElementById('code').textContent = code;
+  document.getElementById('qr').src = `api/games/${code}/qr.png`;
+  connectGame({ type: 'screen', code }, msg => {
+    if (msg.type !== 'state') return;
+    document.getElementById('count').textContent = `${msg.game.playerCount} Spieler dabei`;
+    renderTeams(document.getElementById('teams'), msg.game, null);
+  });
+</script>
+</body>
+</html>

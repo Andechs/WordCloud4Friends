@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>WordCloud4Friends</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<main>
+  <h1>WordCloud<span class="w4">4</span>Friends</h1>
+  <p class="lead">Wörter tauchen nacheinander in einer Wolke auf. Wer zuerst erkennt, was sie gemeinsam haben, drückt den Buzzer!</p>
+
+  <div class="grid">
+    <section class="card">
+      <h2>Neues Spiel erstellen</h2>
+      <p class="muted">Du wirst Spielleiter, legst die Spielregeln fest und lädst die Mitspieler ein.</p>
+      <button id="create">Neues Spiel erstellen</button>
+    </section>
+
+    <section class="card">
+      <h2>Spiel beitreten</h2>
+      <form id="join-form">
+        <label for="code">Spielcode</label>
+        <input id="code" maxlength="5" autocomplete="off" placeholder="z. B. K7Q2M" style="text-transform:uppercase" required>
+        <button type="submit">Beitreten</button>
+      </form>
+    </section>
+  </div>
+</main>
+<script src="js/common.js"></script>
+<script>
+  document.getElementById('create').addEventListener('click', async () => {
+    const res = await fetch('api/games', { method: 'POST' });
+    if (!res.ok) { showError('Spiel konnte nicht angelegt werden.'); return; }
+    const { code, hostToken } = await res.json();
+    localStorage.setItem('host:' + code, hostToken);
+    location.href = 'host.html?code=' + code;
+  });
+  document.getElementById('join-form').addEventListener('submit', e => {
+    e.preventDefault();
+    location.href = 'join.html?code=' + encodeURIComponent(document.getElementById('code').value.trim().toUpperCase());
+  });
+</script>
+</body>
+</html>
