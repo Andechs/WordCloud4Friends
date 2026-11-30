@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Großbildschirm</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body class="screen">
+<main>
+  <div id="lobby">
+    <div class="row" style="justify-content:space-between;align-items:flex-start">
+      <div>
+        <h1>WordCloud<span class="w4">4</span>Friends</h1>
+        <p class="lead">Mit dem Handy scannen oder Code eingeben:</p>
+        <div class="code" id="code"></div>
+        <p class="muted" id="count"></p>
+      </div>
+      <img class="qr" id="qr" alt="QR-Code zum Beitreten">
+    </div>
+    <div class="teams" id="teams" style="margin-top:24px"></div>
+  </div>
+  <section class="hidden" id="running"></section>
+</main>
+<script src="js/common.js"></script>
+<script src="js/cloud.js"></script>
+<script src="js/game-ui.js"></script>
+<script>
+  const code = (param('code') || '').toUpperCase();
+  const $ = id => document.getElementById(id);
+  let screen = null;
+  $('code').textContent = code;
+  $('qr').src = `api/games/${code}/qr.png`;
+  connectGame({ type: 'screen', code }, msg => {
+    if (msg.type !== 'state') return;
+    const state = msg.game;
+    const inLobby = state.state === 'LOBBY';
+    $('lobby').classList.toggle('hidden', !inLobby);
+    $('running').classList.toggle('hidden', inLobby);
+    if (inLobby) {
+      $('count').textContent = `${state.playerCount} Spieler dabei`;
+      renderTeams($('teams'), state, null);
+      return;
+    }
+    if (!screen) screen = new GameScreen($('running'), { role: 'SCREEN' });
+    screen.render(state, null);
+  });
+</script>
+</body>
+</html>

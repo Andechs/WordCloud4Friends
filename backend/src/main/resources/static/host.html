@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Spielleitung</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<main>
+  <h1>Spielleitung</h1>
+
+  <div id="lobby">
+    <div class="grid">
+      <section class="card">
+        <h2>Mitspieler einladen</h2>
+        <div class="code" id="code"></div>
+        <p class="muted">Spieler im Raum scannen den QR-Code, Online-Spieler bekommen den Link.</p>
+        <img class="qr" id="qr" alt="QR-Code zum Beitreten">
+        <div class="row">
+          <button class="secondary" id="copy">Link kopieren</button>
+          <a class="button secondary" id="screen" target="_blank">Großbildschirm öffnen</a>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>Spielparameter</h2>
+        <form id="settings">
+          <label for="teamCount">Anzahl Gruppen</label>
+          <input id="teamCount" type="number" min="1">
+          <label for="teamNaming">Gruppen benennen nach</label>
+          <select id="teamNaming"></select>
+          <label for="buzzerMode">Wer darf buzzern?</label>
+          <select id="buzzerMode"></select>
+          <label for="wrongAnswerRule">Bei falscher Antwort</label>
+          <select id="wrongAnswerRule"></select>
+          <label for="rounds">Anzahl Runden</label>
+          <input id="rounds" type="number" min="1">
+          <label for="wordInterval">Sekunden zwischen zwei Wörtern</label>
+          <input id="wordInterval" type="number" min="1" max="10" step="0.5">
+          <label for="answerSeconds">Sekunden für die Antwort</label>
+          <input id="answerSeconds" type="number" min="5" max="30">
+        </form>
+      </section>
+    </div>
+  </div>
+
+  <section class="card hidden" id="running"></section>
+
+  <section class="card" style="margin-top:16px">
+    <div class="row" style="justify-content:space-between">
+      <h2 style="margin:0">Gruppen <span class="muted" id="count"></span></h2>
+      <button id="start" disabled>Spiel starten</button>
+    </div>
+    <div class="teams" id="teams" style="margin-top:12px"></div>
+  </section>
+</main>
+<script src="js/common.js"></script>
+<script src="js/cloud.js"></script>
+<script src="js/game-ui.js"></script>
+<script>
+  const code = param('code');
+  const token = localStorage.getItem('host:' + code);
+  const $ = id => document.getElementById(id);
+  let screen = null;
+
+  if (!code || !token) {
+    showError('Du bist nicht der Spielleiter dieses Spiels.');
+    throw new Error('kein Host-Token');
+  }
+
+  $('code').textContent = code;
+  $('qr').src = `api/games/${code}/qr.png`;
+  $('screen').href = `screen.html?code=${code}`;
+  $('copy').addEventListener('click', async () => {
+    const { url } = await (await fetch(`api/games/${code}/join-url`)).json();
+    await navigator.clipboard.writeText(url);
+    $('copy').textContent = 'Kopiert!';
+    setTimeout(() => $('copy').textContent = 'Link kopieren', 1500);
+  });
+
+  const fill = (select, options) => select.innerHTML =
+    options.map(o => `<option value="${o.value}">${escapeHtml(o.label)}</option>`).join('');
+
+  let game;
+  fetch('api/options').then(r => r.json()).then(opts => {
+    fill($('teamNaming'), opts.teamNaming);
+    fill($('buzzerMode'), opts.buzzerMode);
+    fill($('wrongAnswerRule'), opts.wrongAnswerRule);
+    $('teamCount').max = opts.maxTeams;
+    $('rounds').max = opts.puzzleCount;
+    game = connectGame({ type: 'host', code, token }, msg => {
+      if (msg.type === 'state') render(msg.game, msg.secret);
+    });
+
+    // Jede Änderung geht sofort an den Server; der schickt allen den neuen Stand.
+    $('settings').addEventListener('change', () => game.send({
+      type: 'settings',
+      settings: {
+        teamCount: Number($('teamCount').value),
+        teamNaming: $('teamNaming').value,
+        buzzerMode: $('buzzerMode').value,
+        wrongAnswerRule: $('wrongAnswerRule').value,
+        rounds: Number($('rounds').value),
+        wordIntervalMs: Math.round(Number($('wordInterval').value) * 1000),
+        answerSeconds: Number($('answerSeconds').value)
+      }
+    }));
+  });
+
+  $('start').addEventListener('click', () => game.send({ type: 'start' }));
+  $('running').addEventListener('click', e => {
+    const action = e.target.dataset.action;
+    if (!action) return;
+    if (action === 'end' && e.target.dataset.confirm !== 'yes') {
+      e.target.dataset.confirm = 'yes';
+      e.target.textContent = 'Wirklich beenden?';
+      return;
+    }
+    game.send({ type: action });
+  });
+
+  let lastSettings = null;
+  let lastControls = null;
+  function render(state, secret) {
+    const s = state.settings;
+    // Felder mit dem Stand des Servers füllen, aber nie das Feld, in dem gerade getippt wird.
+    if (JSON.stringify(s) !== lastSettings) {
+      lastSettings = JSON.stringify(s);
+      const set = (id, value) => { if (document.activeElement !== $(id)) $(id).value = value; };
+      set('teamCount', s.teamCount);
+      set('teamNaming', s.teamNaming);
+      set('buzzerMode', s.buzzerMode);
+      set('wrongAnswerRule', s.wrongAnswerRule);
+      set('rounds', s.rounds);
+      set('wordInterval', s.wordIntervalMs / 1000);
+      set('answerSeconds', s.answerSeconds);
+    }
+    $('count').textContent = `(${state.playerCount} von ${state.maxPlayers} Spielern)`;
+    renderTeams($('teams'), state, null);
+
+    const inLobby = state.state === 'LOBBY';
+    $('lobby').classList.toggle('hidden', !inLobby);
+    $('start').classList.toggle('hidden', !inLobby);
+    $('start').disabled = state.playerCount === 0;
+    $('start').title = state.playerCount === 0 ? 'Es muss mindestens ein Spieler beigetreten sein.' : '';
+    $('running').classList.toggle('hidden', inLobby);
+    if (inLobby) return;
+
+    if (!screen) screen = new GameScreen($('running'), { role: 'HOST' });
+    screen.render(state, null);
+
+    // Steuerung des Spielleiters
+    const round = state.round;
+    let controls = '';
+    if (state.state === 'RUNNING' && round) {
+      const undecided = round.phase === 'REVEALING' || (round.phase === 'RESOLVED' && round.result.team === null);
+      const w = round.lastWrong;
+      controls = (secret ? `<div class="secret">Lösung (nur für dich): <b>${escapeHtml(secret.answer)}</b>` +
+          (secret.acceptedAnswers.length ? ` <span class="muted">· auch: ${secret.acceptedAnswers.map(escapeHtml).join(', ')}</span>` : '') +
+          `</div>` : '') +
+        `<div class="host-buttons">` +
+        (w && undecided ? `<button data-action="accept">„${escapeHtml(w.answer || '…')}“ von ${escapeHtml(w.name)} doch richtig werten</button>` : '') +
+        `<button class="secondary" data-action="skip">${round.phase === 'RESOLVED' ? 'Nächste Runde' : 'Runde auflösen'}</button>` +
+        `<button class="secondary" data-action="end">Spiel beenden</button></div>`;
+    } else if (state.state === 'FINISHED') {
+      controls = `<a class="button" href="index.html">Neues Spiel</a>`;
+    }
+    if (controls !== lastControls) {
+      lastControls = controls;
+      screen.controls.innerHTML = controls;
+    }
+  }
+</script>
+</body>
+</html>
