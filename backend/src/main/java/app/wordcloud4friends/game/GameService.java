@@ -1,9 +1,14 @@
 package app.wordcloud4friends.game;
 
+import app.wordcloud4friends.puzzle.Puzzle;
 import app.wordcloud4friends.puzzle.PuzzleRepository;
 import java.security.SecureRandom;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.Collections;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
@@ -43,6 +48,17 @@ public class GameService {
 
     public Game get(String code) {
         return find(code).orElseThrow(() -> new GameException("Ein Spiel mit dem Code „" + code + "“ gibt es nicht."));
+    }
+
+    public Collection<Game> all() {
+        return games.values();
+    }
+
+    /** Startet das Spiel mit zufällig gemischten Rätseln. */
+    public void start(Game game, long now) {
+        List<Puzzle> shuffled = new ArrayList<>(puzzles.findAll());
+        Collections.shuffle(shuffled, random);
+        game.start(shuffled, now);
     }
 
     @Scheduled(fixedDelay = 15 * 60 * 1000)

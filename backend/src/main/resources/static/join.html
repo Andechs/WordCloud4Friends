@@ -3,14 +3,14 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Spiel beitreten</title>
+  <title>WordCloud4Friends</title>
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
 <main>
-  <h1>WordCloud<span class="w4">4</span>Friends</h1>
+  <h1 id="title">WordCloud<span class="w4">4</span>Friends</h1>
 
-  <section class="card" id="join-card">
+  <section class="card hidden" id="join-card">
     <h2>Spiel <span id="code-label" class="code" style="font-size:1.3rem"></span> beitreten</h2>
     <form id="join-form">
       <label for="name">Dein Name</label>
@@ -28,48 +28,149 @@
     </div>
     <div class="teams" id="teams" style="margin-top:16px"></div>
   </section>
+
+  <section class="hidden player-game" id="running"></section>
 </main>
 <script src="js/common.js"></script>
+<script src="js/cloud.js"></script>
+<script src="js/game-ui.js"></script>
 <script>
   const code = (param('code') || '').toUpperCase();
+  const storageKey = 'player:' + code;
   const $ = id => document.getElementById(id);
   $('code-label').textContent = code;
   $('name').value = localStorage.getItem('playerName') || '';
 
-  fetch(`api/games/${encodeURIComponent(code)}`).then(async res => {
-    const info = await res.json();
-    if (!res.ok) { showError(info.message); $('join-form').querySelector('button').disabled = true; return; }
-    info.teams.forEach(t => $('team').insertAdjacentHTML('beforeend',
-      `<option value="${t.index}">${escapeHtml(t.name)}</option>`));
-  });
-
   let game = null;
   let myId = null;
+  let myName = '';
+  let screen = null;
+  let lastControlsKey = null;
+  let current = null;
+
+  function showJoinForm() {
+    $('join-card').classList.remove('hidden');
+    fetch(`api/games/${encodeURIComponent(code)}`).then(async res => {
+      const info = await res.json();
+      if (!res.ok) { showError(info.message); $('join-form').querySelector('button').disabled = true; return; }
+      if (info.state !== 'LOBBY') { showError('Das Spiel läuft schon, ein Beitritt ist nicht mehr möglich.'); }
+      $('team').querySelectorAll('option[data-team]').forEach(o => o.remove());
+      info.teams.forEach(t => $('team').insertAdjacentHTML('beforeend',
+        `<option data-team value="${t.index}">${escapeHtml(t.name)}</option>`));
+    });
+  }
+
+  function connect(hello) {
+    game = connectGame(hello, msg => {
+      if (msg.type === 'welcome') {
+        myId = msg.playerId;
+        myName = msg.name;
+        localStorage.setItem(storageKey, myId);
+        game.hello = { type: 'rejoin', code, playerId: myId }; // nach Verbindungsabbruch wieder anmelden
+        $('me').textContent = myName;
+        $('join-card').classList.add('hidden');
+      } else if (msg.type === 'error' && !myId) {
+        game.close();
+        game = null;
+        if (hello.type === 'rejoin') { localStorage.removeItem(storageKey); showJoinForm(); }
+      } else if (msg.type === 'state' && myId) {
+        render(msg.game);
+      }
+    });
+  }
+
+  // Schon einmal beigetreten (z. B. Seite neu geladen)? Dann direkt wieder anmelden.
+  const savedId = localStorage.getItem(storageKey);
+  if (savedId) connect({ type: 'rejoin', code, playerId: savedId });
+  else showJoinForm();
+
   $('join-form').addEventListener('submit', e => {
     e.preventDefault();
     const name = $('name').value.trim();
     const team = $('team').value === '' ? null : Number($('team').value);
     localStorage.setItem('playerName', name);
-    game = connectGame({ type: 'join', code, name, team }, msg => {
-      if (msg.type === 'welcome') {
-        myId = msg.playerId;
-        $('me').textContent = name;
-        $('join-card').classList.add('hidden');
-        $('lobby').classList.remove('hidden');
-      } else if (msg.type === 'state' && myId) {
-        render(msg.game);
-      }
-    });
+    connect({ type: 'join', code, name, team });
   });
 
   function render(state) {
+    current = state;
+    const inLobby = state.state === 'LOBBY';
+    $('lobby').classList.toggle('hidden', !inLobby);
+    $('running').classList.toggle('hidden', inLobby);
+    $('title').classList.toggle('hidden', !inLobby);
     const myTeam = state.teams.find(t => t.players.some(p => p.id === myId));
-    const captain = myTeam && myTeam.captainId === myId;
-    $('status').textContent = (captain ? 'Du bist Kapitän deiner Gruppe. ' : '')
-      + 'Warte, bis der Spielleiter das Spiel startet …';
-    renderTeams($('teams'), state, myId, team => team === myTeam ? ''
-      : `<button class="secondary" data-team="${team.index}">Hierher wechseln</button>`);
+    const captain = !!myTeam && myTeam.captainId === myId;
+
+    if (inLobby) {
+      $('status').textContent = (captain ? 'Du bist Kapitän deiner Gruppe. ' : '')
+        + 'Warte, bis der Spielleiter das Spiel startet …';
+      renderTeams($('teams'), state, myId, team => team === myTeam ? ''
+        : `<button class="secondary" data-team="${team.index}">Hierher wechseln</button>`);
+      return;
+    }
+
+    if (!screen) screen = new GameScreen($('running'), { role: 'PLAYER' });
+    screen.render(state, myId);
+    renderControls(state, myTeam, captain);
   }
+
+  /** Buzzer oder Antwortfeld; wird nur neu gezeichnet, wenn sich etwas Relevantes ändert (Eingaben bleiben erhalten). */
+  function renderControls(state, myTeam, captain) {
+    const round = state.round;
+    const answering = round && round.phase === 'BUZZED' && round.buzz.playerId === myId;
+    let canBuzz = false;
+    let hint = '';
+    if (state.state === 'FINISHED') {
+      hint = 'Danke fürs Mitspielen!';
+    } else if (!round || round.phase === 'INTRO') {
+      hint = 'Gleich geht es los …';
+    } else if (round.phase === 'RESOLVED') {
+      hint = 'Nächste Runde kommt gleich.';
+    } else if (round.phase === 'BUZZED') {
+      hint = answering ? '' : 'Jemand anderes ist dran.';
+    } else if (myTeam && round.lockedTeams.includes(myTeam.index)) {
+      hint = 'Dein Team ist für diese Runde gesperrt.';
+    } else if (state.settings.buzzerMode === 'CAPTAIN_ONLY' && !captain) {
+      hint = 'Nur euer Kapitän darf buzzern. Sagt ihm Bescheid!';
+    } else {
+      canBuzz = true;
+      hint = 'Erkannt? Dann schnell drücken! (oder Leertaste)';
+    }
+    const key = [answering, canBuzz, hint, round && round.key].join('|');
+    if (key === lastControlsKey) return;
+    lastControlsKey = key;
+
+    if (answering) {
+      screen.controls.innerHTML = `
+        <form class="answer-form" id="answer-form">
+          <input id="answer" maxlength="60" autocomplete="off" placeholder="Die Gemeinsamkeit ist …" autofocus>
+          <button type="submit">Antworten</button>
+        </form>`;
+      $('answer').focus();
+      $('answer-form').addEventListener('submit', e => {
+        e.preventDefault();
+        game.send({ type: 'answer', text: $('answer').value });
+      });
+    } else {
+      screen.controls.innerHTML = `
+        <button class="buzzer" id="buzzer" ${canBuzz ? '' : 'disabled'}>${canBuzz ? 'BUZZER' : '—'}</button>
+        <div class="hint">${escapeHtml(hint)}</div>`;
+      $('buzzer').addEventListener('click', buzz);
+    }
+  }
+
+  function buzz() {
+    if (game) game.send({ type: 'buzz' });
+    if (navigator.vibrate) navigator.vibrate(80);
+  }
+
+  document.addEventListener('keydown', e => {
+    const btn = $('buzzer');
+    if (e.code === 'Space' && btn && !btn.disabled && document.activeElement.tagName !== 'INPUT') {
+      e.preventDefault();
+      buzz();
+    }
+  });
 
   $('teams').addEventListener('click', e => {
     const team = e.target.dataset.team;
