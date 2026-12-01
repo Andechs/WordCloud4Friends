@@ -1,7 +1,14 @@
 /*
- * Wortwolke: neue Wörter fliegen groß und leuchtend ein, ältere werden kleiner und verblassen.
- * Die Wörter wandern durch die Wolke und drehen sich; je länger ein Wort schon zu sehen ist,
- * desto schneller. Kein Wort wird blasser als WordCloud.MIN_OPACITY.
+ * Wortwolke: neue Wörter fliegen groß und leuchtend ein, ältere werden kleiner und verblassen
+ * (nie unter WordCloud.MIN_OPACITY).
+ *
+ * Drei Animationen, einzeln auf der Spielleiterseite einstellbar:
+ *  - Bewegung (0 bis 10): Wörter wandern durch die Wolke, ältere schneller, und prallen an den Rändern ab.
+ *  - Rotation (-3 bis +3): 0 = keine, positiv im Uhrzeigersinn, negativ dagegen; ältere drehen sich schneller.
+ *  - Vibration (0 bis 3): 0 = keine, 1 = leichtes Zittern, 2 = leichtes Pulsieren,
+ *    3 = Zittern, das mit dem Alter des Wortes stärker wird.
+ * Beim Buzzern steht alles still.
+ *
  * Startpositionen und Richtungen sind pro Runde zufällig, aber für alle Teilnehmer gleich
  * (Seed aus dem Rundenschlüssel).
  */
@@ -13,50 +20,84 @@ class WordCloud {
     this.el.classList.add('cloud');
     this.key = null;
     this.items = [];
-    this.speed = 0;
+    this.motion = 0;
+    this.rotation = 0;
+    this.vibration = 0;
     this.frozen = false;
     this.lastFrame = null;
+    this.lastJitter = 0;
     requestAnimationFrame(t => this.animate(t));
   }
 
-  /** Bewegungstempo aus den Spieleinstellungen (0 = still, 10 = sehr schnell). */
-  setSpeed(speed) {
-    this.speed = Number(speed) || 0;
+  /** Übernimmt die Animations-Einstellungen aus den Spieleinstellungen. */
+  setAnimation(settings) {
+    this.motion = Number(settings.motionSpeed) || 0;
+    this.rotation = Number(settings.rotation) || 0;
+    const vibration = Number(settings.vibration) || 0;
+    if (vibration !== this.vibration) {
+      this.vibration = vibration;
+      this.items.forEach(item => WordCloud.resetVibration(item.span));
+    }
   }
 
-  /** Bewegt alle Wörter; ältere schneller. An den Rändern prallen sie ab. */
   animate(time) {
     const dt = this.lastFrame === null ? 0 : Math.min(0.1, (time - this.lastFrame) / 1000);
     this.lastFrame = time;
-    if (!this.frozen && this.speed > 0 && dt > 0) {
+    if (!this.frozen && dt > 0) {
       const n = this.items.length;
+      const jitterNow = time - this.lastJitter > 50; // Zittern ca. 20-mal pro Sekunde, sonst wirkt es verwischt
+      if (jitterNow) this.lastJitter = time;
       this.items.forEach((item, i) => {
         const age = n - 1 - i;
-        const v = WordCloud.velocity(this.speed, age); // Prozent der Wolkenbreite/-höhe pro Sekunde
-        item.x += item.dx * v * dt;
-        item.y += item.dy * v * dt;
-        if (item.x < 8 || item.x > 92) { item.dx = -item.dx; item.x = Math.min(92, Math.max(8, item.x)); }
-        if (item.y < 8 || item.y > 92) { item.dy = -item.dy; item.y = Math.min(92, Math.max(8, item.y)); }
-        item.spin = (item.spin + item.spinDir * WordCloud.spinRate(this.speed, age) * dt) % 360;
-        item.span.style.left = item.x.toFixed(2) + '%';
-        item.span.style.top = item.y.toFixed(2) + '%';
-        item.span.style.setProperty('--spin', item.spin.toFixed(1) + 'deg');
+        const style = item.span.style;
+        if (this.motion > 0) {
+          const v = WordCloud.velocity(this.motion, age); // Prozent der Wolkenbreite/-höhe pro Sekunde
+          item.x += item.dx * v * dt;
+          item.y += item.dy * v * dt;
+          if (item.x < 8 || item.x > 92) { item.dx = -item.dx; item.x = Math.min(92, Math.max(8, item.x)); }
+          if (item.y < 8 || item.y > 92) { item.dy = -item.dy; item.y = Math.min(92, Math.max(8, item.y)); }
+          style.left = item.x.toFixed(2) + '%';
+          style.top = item.y.toFixed(2) + '%';
+        }
+        if (this.rotation !== 0) {
+          item.spin = (item.spin + WordCloud.spinRate(this.rotation, age) * dt) % 360;
+          style.setProperty('--spin', item.spin.toFixed(1) + 'deg');
+        }
+        if (this.vibration === 2) {
+          const scale = 1 + 0.07 * Math.sin(2 * Math.PI * time / 1600 + item.phase);
+          style.setProperty('--pulse', scale.toFixed(3));
+        } else if ((this.vibration === 1 || this.vibration === 3) && jitterNow) {
+          const amplitude = WordCloud.jitterAmplitude(this.vibration, age);
+          style.setProperty('--jx', ((Math.random() * 2 - 1) * amplitude).toFixed(1) + 'px');
+          style.setProperty('--jy', ((Math.random() * 2 - 1) * amplitude).toFixed(1) + 'px');
+        }
       });
     }
     requestAnimationFrame(t => this.animate(t));
   }
 
-  /** Grundtempo mal Altersfaktor: ein Wort, das schon 10 Wörter alt ist, ist viermal so schnell wie ein neues. */
-  static velocity(speed, age) {
-    return speed * 0.35 * (1 + age * 0.3);
+  /** Bewegung: ein Wort, das schon 10 Wörter alt ist, ist viermal so schnell wie ein neues. */
+  static velocity(motion, age) {
+    return motion * 0.35 * (1 + age * 0.3);
   }
 
   /**
-   * Drehung in Grad pro Sekunde: das neueste Wort dreht sich nicht, danach wird es mit jedem Wort schneller.
-   * Bei Tempo 3 braucht ein 10 Wörter altes Wort etwa 5 Sekunden für eine volle Umdrehung.
+   * Drehung in Grad pro Sekunde (Vorzeichen = Richtung): das neueste Wort dreht sich nicht, danach mit jedem
+   * Wort schneller. Bei Rotation 3 braucht ein 10 Wörter altes Wort etwa 5 Sekunden für eine Umdrehung.
    */
-  static spinRate(speed, age) {
-    return speed * age * 2.4;
+  static spinRate(rotation, age) {
+    return rotation * age * 2.4;
+  }
+
+  /** Zitter-Ausschlag in Pixeln: Stufe 1 gleichmäßig leicht, Stufe 3 wächst mit dem Alter. */
+  static jitterAmplitude(vibration, age) {
+    return vibration === 3 ? Math.min(12, 0.4 + age * 0.6) : 1.5;
+  }
+
+  static resetVibration(span) {
+    span.style.removeProperty('--jx');
+    span.style.removeProperty('--jy');
+    span.style.removeProperty('--pulse');
   }
 
   /** words: bisher eingeblendete Wörter (ältestes zuerst); frozen: nach einem Buzzer eingefroren. */
@@ -93,8 +134,8 @@ class WordCloud {
     this.el.appendChild(span);
     setTimeout(() => span.classList.remove('new'), 1200);
     // Horizontal etwas langsamer, weil die Wolke breiter als hoch ist (Angaben in Prozent).
-    const spinDir = this.random() < 0.5 ? -1 : 1;
-    this.items.push({ span, x: pos.x, y: pos.y, dx: Math.cos(angle) * 0.6, dy: Math.sin(angle), spin: 0, spinDir });
+    const phase = this.random() * 2 * Math.PI;
+    this.items.push({ span, x: pos.x, y: pos.y, dx: Math.cos(angle) * 0.6, dy: Math.sin(angle), spin: 0, phase });
   }
 
   /** Sucht unter mehreren zufälligen Kandidaten die Stelle mit dem größten Abstand zu den jüngsten Wörtern. */

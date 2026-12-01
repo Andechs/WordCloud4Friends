@@ -40,12 +40,25 @@
           <input id="wordInterval" type="number" min="1" max="10" step="0.5">
           <label for="answerSeconds">Sekunden für die Antwort</label>
           <input id="answerSeconds" type="number" min="5" max="30">
-          <label for="motionSpeed">Bewegungstempo der Wörter (0 = still)</label>
+          <h3 style="margin:20px 0 0;font-size:1rem">Animation der Wörter</h3>
+          <label for="motionSpeed">Bewegung (0 = keine Bewegung)</label>
           <div class="range-row">
             <input id="motionSpeed" type="range" min="0" max="10" step="1">
             <output id="motionSpeedValue" for="motionSpeed"></output>
           </div>
-          <p class="muted" style="margin:4px 0 0;font-size:0.85rem">Ältere Wörter bewegen sich schneller als neue.</p>
+          <label for="rotation">Rotation (0 = keine, minus = gegen den Uhrzeigersinn)</label>
+          <div class="range-row">
+            <input id="rotation" type="range" min="-3" max="3" step="1">
+            <output id="rotationValue" for="rotation"></output>
+          </div>
+          <label for="vibration">Vibration</label>
+          <select id="vibration">
+            <option value="0">0 – keine</option>
+            <option value="1">1 – leichtes Zittern</option>
+            <option value="2">2 – leichtes Pulsieren</option>
+            <option value="3">3 – Zittern, das mit dem Alter stärker wird</option>
+          </select>
+          <p class="muted" style="margin:6px 0 0;font-size:0.85rem">Ältere Wörter bewegen und drehen sich schneller als neue.</p>
         </form>
       </section>
     </div>
@@ -110,12 +123,20 @@
         rounds: Number($('rounds').value),
         wordIntervalMs: Math.round(Number($('wordInterval').value) * 1000),
         answerSeconds: Number($('answerSeconds').value),
-        motionSpeed: Number($('motionSpeed').value)
+        motionSpeed: Number($('motionSpeed').value),
+        rotation: Number($('rotation').value),
+        vibration: Number($('vibration').value)
       }
     }));
   });
 
-  $('motionSpeed').addEventListener('input', () => $('motionSpeedValue').textContent = $('motionSpeed').value);
+  function showRangeValues() {
+    $('motionSpeedValue').textContent = $('motionSpeed').value;
+    const r = Number($('rotation').value);
+    $('rotationValue').textContent = r === 0 ? '0' : (r > 0 ? `+${r} ↻` : `${r} ↺`);
+  }
+  $('motionSpeed').addEventListener('input', showRangeValues);
+  $('rotation').addEventListener('input', showRangeValues);
   $('start').addEventListener('click', () => game.send({ type: 'start' }));
   $('running').addEventListener('click', e => {
     const action = e.target.dataset.action;
@@ -144,7 +165,9 @@
       set('wordInterval', s.wordIntervalMs / 1000);
       set('answerSeconds', s.answerSeconds);
       set('motionSpeed', s.motionSpeed);
-      $('motionSpeedValue').textContent = $('motionSpeed').value;
+      set('rotation', s.rotation);
+      set('vibration', s.vibration);
+      showRangeValues();
     }
     $('count').textContent = `(${state.playerCount} von ${state.maxPlayers} Spielern)`;
     renderTeams($('teams'), state, null);

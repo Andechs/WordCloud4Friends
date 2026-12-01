@@ -51,7 +51,7 @@ class GameScreen {
     if (round) Countdown.set(round.remainingMs);
 
     // Wolke
-    this.cloud.setSpeed(game.settings.motionSpeed);
+    this.cloud.setAnimation(game.settings);
     if (round) this.cloud.update(round.key, round.words, round.phase === 'BUZZED');
 
     // Overlay

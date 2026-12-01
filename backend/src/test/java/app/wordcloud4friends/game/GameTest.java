@@ -86,36 +86,51 @@ class GameTest {
         assertThatThrownBy(() -> game.updateSettings(withTeams(11))).isInstanceOf(GameException.class);
         GameSettings d = GameSettings.defaults();
         assertThatThrownBy(() -> game.updateSettings(new GameSettings(2, d.teamNaming(), d.buzzerMode(),
-                d.wrongAnswerRule(), 21, d.wordIntervalMs(), d.answerSeconds(), d.motionSpeed()))).isInstanceOf(GameException.class);
+                d.wrongAnswerRule(), 21, d.wordIntervalMs(), d.answerSeconds(), d.motionSpeed(), d.rotation(), d.vibration()))).isInstanceOf(GameException.class);
     }
 
     @Test
-    void validatesMotionSpeed() {
+    void validatesAnimationSettings() {
         GameSettings d = GameSettings.defaults();
         assertThat(d.motionSpeed()).isEqualTo(3);
-        assertThatThrownBy(() -> game.updateSettings(new GameSettings(2, d.teamNaming(), d.buzzerMode(),
-                d.wrongAnswerRule(), 5, 2500, 10, 11))).isInstanceOf(GameException.class);
-        game.updateSettings(new GameSettings(2, d.teamNaming(), d.buzzerMode(), d.wrongAnswerRule(), 5, 2500, 10, 0));
-        assertThat(game.view().settings().motionSpeed()).isZero();
+        assertThat(d.rotation()).isEqualTo(1);
+        assertThat(d.vibration()).isZero();
+        assertThatThrownBy(() -> game.updateSettings(animation(11, 0, 0))).hasMessageContaining("Bewegungstempo");
+        assertThatThrownBy(() -> game.updateSettings(animation(3, 4, 0))).hasMessageContaining("Rotation");
+        assertThatThrownBy(() -> game.updateSettings(animation(3, -4, 0))).hasMessageContaining("Rotation");
+        assertThatThrownBy(() -> game.updateSettings(animation(3, 0, 4))).hasMessageContaining("Vibration");
+        assertThatThrownBy(() -> game.updateSettings(animation(3, 0, -1))).hasMessageContaining("Vibration");
+
+        game.updateSettings(animation(0, -3, 3));
+        GameSettings s = game.view().settings();
+        assertThat(s.motionSpeed()).isZero();
+        assertThat(s.rotation()).isEqualTo(-3);
+        assertThat(s.vibration()).isEqualTo(3);
+    }
+
+    private static GameSettings animation(int motion, int rotation, int vibration) {
+        GameSettings d = GameSettings.defaults();
+        return new GameSettings(2, d.teamNaming(), d.buzzerMode(), d.wrongAnswerRule(), 5, 2500, 10,
+                motion, rotation, vibration);
     }
 
     @Test
     void captainOnlyBuzzerModeIsStored() {
         GameSettings d = GameSettings.defaults();
         game.updateSettings(new GameSettings(d.teamCount(), d.teamNaming(), BuzzerMode.CAPTAIN_ONLY,
-                d.wrongAnswerRule(), d.rounds(), d.wordIntervalMs(), d.answerSeconds(), d.motionSpeed()));
+                d.wrongAnswerRule(), d.rounds(), d.wordIntervalMs(), d.answerSeconds(), d.motionSpeed(), d.rotation(), d.vibration()));
         assertThat(game.view().settings().buzzerMode()).isEqualTo(BuzzerMode.CAPTAIN_ONLY);
     }
 
     private static GameSettings withNaming(TeamNaming naming) {
         GameSettings d = GameSettings.defaults();
         return new GameSettings(d.teamCount(), naming, d.buzzerMode(), d.wrongAnswerRule(),
-                d.rounds(), d.wordIntervalMs(), d.answerSeconds(), d.motionSpeed());
+                d.rounds(), d.wordIntervalMs(), d.answerSeconds(), d.motionSpeed(), d.rotation(), d.vibration());
     }
 
     private static GameSettings withTeams(int teams) {
         GameSettings d = GameSettings.defaults();
         return new GameSettings(teams, d.teamNaming(), d.buzzerMode(), d.wrongAnswerRule(),
-                d.rounds(), d.wordIntervalMs(), d.answerSeconds(), d.motionSpeed());
+                d.rounds(), d.wordIntervalMs(), d.answerSeconds(), d.motionSpeed(), d.rotation(), d.vibration());
     }
 }
