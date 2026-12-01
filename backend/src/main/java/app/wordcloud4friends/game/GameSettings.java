@@ -31,7 +31,7 @@ public record GameSettings(
     public static final int MAX_VIBRATION = 3;
 
     public static GameSettings defaults() {
-        return new GameSettings(2, TeamNaming.COLORS, BuzzerMode.ALL_PLAYERS, WrongAnswerRule.LOCK_TEAM, 5, 2500, 10, 3, 1, 0);
+        return new GameSettings(2, TeamNaming.COLORS, BuzzerMode.ALL_PLAYERS, WrongAnswerRule.LOCK_TEAM, 5, 7000, 10, 5, -1, 2);
     }
 
     /** Prüft die Werte und wirft {@link GameException} mit einer verständlichen Meldung. */
