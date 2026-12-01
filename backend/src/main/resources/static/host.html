@@ -40,6 +40,12 @@
           <input id="wordInterval" type="number" min="1" max="10" step="0.5">
           <label for="answerSeconds">Sekunden für die Antwort</label>
           <input id="answerSeconds" type="number" min="5" max="30">
+          <label for="motionSpeed">Bewegungstempo der Wörter (0 = still)</label>
+          <div class="range-row">
+            <input id="motionSpeed" type="range" min="0" max="10" step="1">
+            <output id="motionSpeedValue" for="motionSpeed"></output>
+          </div>
+          <p class="muted" style="margin:4px 0 0;font-size:0.85rem">Ältere Wörter bewegen sich schneller als neue.</p>
         </form>
       </section>
     </div>
@@ -103,11 +109,13 @@
         wrongAnswerRule: $('wrongAnswerRule').value,
         rounds: Number($('rounds').value),
         wordIntervalMs: Math.round(Number($('wordInterval').value) * 1000),
-        answerSeconds: Number($('answerSeconds').value)
+        answerSeconds: Number($('answerSeconds').value),
+        motionSpeed: Number($('motionSpeed').value)
       }
     }));
   });
 
+  $('motionSpeed').addEventListener('input', () => $('motionSpeedValue').textContent = $('motionSpeed').value);
   $('start').addEventListener('click', () => game.send({ type: 'start' }));
   $('running').addEventListener('click', e => {
     const action = e.target.dataset.action;
@@ -135,6 +143,8 @@
       set('rounds', s.rounds);
       set('wordInterval', s.wordIntervalMs / 1000);
       set('answerSeconds', s.answerSeconds);
+      set('motionSpeed', s.motionSpeed);
+      $('motionSpeedValue').textContent = $('motionSpeed').value;
     }
     $('count').textContent = `(${state.playerCount} von ${state.maxPlayers} Spielern)`;
     renderTeams($('teams'), state, null);

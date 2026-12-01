@@ -86,26 +86,36 @@ class GameTest {
         assertThatThrownBy(() -> game.updateSettings(withTeams(11))).isInstanceOf(GameException.class);
         GameSettings d = GameSettings.defaults();
         assertThatThrownBy(() -> game.updateSettings(new GameSettings(2, d.teamNaming(), d.buzzerMode(),
-                d.wrongAnswerRule(), 21, d.wordIntervalMs(), d.answerSeconds()))).isInstanceOf(GameException.class);
+                d.wrongAnswerRule(), 21, d.wordIntervalMs(), d.answerSeconds(), d.motionSpeed()))).isInstanceOf(GameException.class);
+    }
+
+    @Test
+    void validatesMotionSpeed() {
+        GameSettings d = GameSettings.defaults();
+        assertThat(d.motionSpeed()).isEqualTo(3);
+        assertThatThrownBy(() -> game.updateSettings(new GameSettings(2, d.teamNaming(), d.buzzerMode(),
+                d.wrongAnswerRule(), 5, 2500, 10, 11))).isInstanceOf(GameException.class);
+        game.updateSettings(new GameSettings(2, d.teamNaming(), d.buzzerMode(), d.wrongAnswerRule(), 5, 2500, 10, 0));
+        assertThat(game.view().settings().motionSpeed()).isZero();
     }
 
     @Test
     void captainOnlyBuzzerModeIsStored() {
         GameSettings d = GameSettings.defaults();
         game.updateSettings(new GameSettings(d.teamCount(), d.teamNaming(), BuzzerMode.CAPTAIN_ONLY,
-                d.wrongAnswerRule(), d.rounds(), d.wordIntervalMs(), d.answerSeconds()));
+                d.wrongAnswerRule(), d.rounds(), d.wordIntervalMs(), d.answerSeconds(), d.motionSpeed()));
         assertThat(game.view().settings().buzzerMode()).isEqualTo(BuzzerMode.CAPTAIN_ONLY);
     }
 
     private static GameSettings withNaming(TeamNaming naming) {
         GameSettings d = GameSettings.defaults();
         return new GameSettings(d.teamCount(), naming, d.buzzerMode(), d.wrongAnswerRule(),
-                d.rounds(), d.wordIntervalMs(), d.answerSeconds());
+                d.rounds(), d.wordIntervalMs(), d.answerSeconds(), d.motionSpeed());
     }
 
     private static GameSettings withTeams(int teams) {
         GameSettings d = GameSettings.defaults();
         return new GameSettings(teams, d.teamNaming(), d.buzzerMode(), d.wrongAnswerRule(),
-                d.rounds(), d.wordIntervalMs(), d.answerSeconds());
+                d.rounds(), d.wordIntervalMs(), d.answerSeconds(), d.motionSpeed());
     }
 }
