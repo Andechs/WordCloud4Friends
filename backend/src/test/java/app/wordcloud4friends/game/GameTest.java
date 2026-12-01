@@ -92,9 +92,11 @@ class GameTest {
     @Test
     void validatesAnimationSettings() {
         GameSettings d = GameSettings.defaults();
-        assertThat(d.motionSpeed()).isEqualTo(3);
-        assertThat(d.rotation()).isEqualTo(1);
-        assertThat(d.vibration()).isZero();
+        assertThat(d.motionSpeed()).isEqualTo(5);
+        assertThat(d.rotation()).isEqualTo(-1);
+        assertThat(d.vibration()).isEqualTo(2);
+        assertThat(d.wordIntervalMs()).isEqualTo(7000);
+        assertThat(d.rounds()).isEqualTo(5);
         assertThatThrownBy(() -> game.updateSettings(animation(11, 0, 0))).hasMessageContaining("Bewegungstempo");
         assertThatThrownBy(() -> game.updateSettings(animation(3, 4, 0))).hasMessageContaining("Rotation");
         assertThatThrownBy(() -> game.updateSettings(animation(3, -4, 0))).hasMessageContaining("Rotation");
