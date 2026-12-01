@@ -78,21 +78,16 @@ button:disabled { opacity: 0.45; cursor: not-allowed; }
   position: absolute; transform: translate(-50%, -50%) rotate(var(--tilt)); white-space: nowrap;
   font-weight: 700; color: #cfd3f5; letter-spacing: 0.01em;
   transition: opacity 1.2s ease, font-size 1.2s ease, color 1.2s ease, text-shadow 1.2s ease;
-  animation: drift var(--drift) ease-in-out var(--delay) infinite alternate;
 }
 .cloud .word.newest { color: var(--accent); text-shadow: 0 0 18px rgba(255, 179, 0, 0.7); }
-.cloud .word.new { animation: pop 1.1s cubic-bezier(0.2, 0.9, 0.3, 1.3), drift var(--drift) ease-in-out var(--delay) infinite alternate; }
+.cloud .word.new { animation: pop 1.1s cubic-bezier(0.2, 0.9, 0.3, 1.3); }
 @keyframes pop {
   0% { opacity: 0; filter: blur(12px); transform: translate(-50%, -50%) scale(0.2) rotate(var(--tilt)); }
   60% { opacity: 1; filter: blur(0); transform: translate(-50%, -50%) scale(1.25) rotate(var(--tilt)); }
   100% { transform: translate(-50%, -50%) scale(1) rotate(var(--tilt)); }
 }
-@keyframes drift {
-  from { margin-top: -4px; margin-left: -3px; }
-  to { margin-top: 4px; margin-left: 3px; }
-}
 .cloud.frozen { box-shadow: inset 0 0 0 4px #4fc3f7, inset 0 0 60px rgba(79, 195, 247, 0.35); }
-.cloud.frozen .word { animation-play-state: paused; color: #b3e5fc; }
+.cloud.frozen .word { color: #b3e5fc; }
 .cloud.frozen .word.newest { color: #e1f5fe; text-shadow: 0 0 18px rgba(79, 195, 247, 0.9); }
 .overlay {
   position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
@@ -135,6 +130,9 @@ button:disabled { opacity: 0.45; cursor: not-allowed; }
 .secret { padding: 10px 14px; border-radius: 10px; background: rgba(255, 179, 0, 0.12); border: 1px dashed var(--accent); }
 .host-buttons { display: flex; flex-wrap: wrap; gap: 8px; }
 .host-buttons button { margin: 0; }
+.range-row { display: flex; align-items: center; gap: 12px; }
+.range-row input[type=range] { flex: 1; padding: 0; accent-color: var(--accent); background: none; border: 0; }
+.range-row output { min-width: 2ch; font-weight: 700; text-align: right; }
 .player-game .cloud-wrap { height: 42vh; min-height: 220px; }
 .screen .cloud-wrap { height: 68vh; }
 .screen .cloud { font-size: clamp(14px, 1.9vw, 30px); }

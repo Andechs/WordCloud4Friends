@@ -195,7 +195,7 @@ class GameRoundTest {
 
     private void settings(BuzzerMode buzzer, WrongAnswerRule rule, int rounds) {
         GameSettings d = GameSettings.defaults();
-        game.updateSettings(new GameSettings(2, d.teamNaming(), buzzer, rule, rounds, 2500, 10));
+        game.updateSettings(new GameSettings(2, d.teamNaming(), buzzer, rule, rounds, 2500, 10, 3));
     }
 
     private static Puzzle puzzle(String id, String answer, List<String> accepted, int difficulty) {

@@ -26,7 +26,7 @@ Dann im Browser http://localhost:8080 öffnen. Tests laufen mit `mvnw.cmd test`.
 ## Spielablauf
 
 1. Der Spielleiter startet das Spiel, sobald mindestens ein Spieler da ist.
-2. Jede Runde beginnt mit einer kurzen Ansage, dann erscheinen die Wörter im eingestellten Takt. Neue Wörter fliegen groß ein, ältere werden kleiner und verblassen.
+2. Jede Runde beginnt mit einer kurzen Ansage, dann erscheinen die Wörter im eingestellten Takt. Neue Wörter fliegen groß ein, ältere werden kleiner, verblassen und wandern immer schneller durch die Wolke (Tempo auf der Spielleiterseite einstellbar, 0 = still).
 3. Wer buzzert, friert die Wolke für alle ein und hat die eingestellte Antwortzeit (Standard 10 Sekunden).
 4. Richtig: Das Team bekommt Punkte (leicht 100, mittel 150, schwer 200, anteilig weniger, je mehr Wörter schon zu sehen waren). Falsch oder zu langsam: Das Team ist für die Runde gesperrt, die Wolke läuft für die anderen weiter (optional mit 50 Minuspunkten).
 5. Die Antwortprüfung ist tolerant (Groß-/Kleinschreibung, Umlaute, Artikel, kleine Tippfehler). Der Spielleiter sieht die Lösung und kann eine falsch gewertete Antwort per Klick doch als richtig zählen.

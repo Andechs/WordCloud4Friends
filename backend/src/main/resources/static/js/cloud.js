@@ -1,6 +1,8 @@
 /*
  * Wortwolke: neue Wörter fliegen groß und leuchtend ein, ältere werden kleiner und verblassen.
- * Positionen sind pro Runde zufällig, aber für alle Teilnehmer gleich (Seed aus dem Rundenschlüssel).
+ * Die Wörter wandern durch die Wolke; je länger ein Wort schon zu sehen ist, desto schneller.
+ * Startpositionen und Richtungen sind pro Runde zufällig, aber für alle Teilnehmer gleich
+ * (Seed aus dem Rundenschlüssel).
  */
 'use strict';
 
@@ -10,6 +12,40 @@ class WordCloud {
     this.el.classList.add('cloud');
     this.key = null;
     this.items = [];
+    this.speed = 0;
+    this.frozen = false;
+    this.lastFrame = null;
+    requestAnimationFrame(t => this.animate(t));
+  }
+
+  /** Bewegungstempo aus den Spieleinstellungen (0 = still, 10 = sehr schnell). */
+  setSpeed(speed) {
+    this.speed = Number(speed) || 0;
+  }
+
+  /** Bewegt alle Wörter; ältere schneller. An den Rändern prallen sie ab. */
+  animate(time) {
+    const dt = this.lastFrame === null ? 0 : Math.min(0.1, (time - this.lastFrame) / 1000);
+    this.lastFrame = time;
+    if (!this.frozen && this.speed > 0 && dt > 0) {
+      const n = this.items.length;
+      this.items.forEach((item, i) => {
+        const age = n - 1 - i;
+        const v = WordCloud.velocity(this.speed, age); // Prozent der Wolkenbreite/-höhe pro Sekunde
+        item.x += item.dx * v * dt;
+        item.y += item.dy * v * dt;
+        if (item.x < 8 || item.x > 92) { item.dx = -item.dx; item.x = Math.min(92, Math.max(8, item.x)); }
+        if (item.y < 8 || item.y > 92) { item.dy = -item.dy; item.y = Math.min(92, Math.max(8, item.y)); }
+        item.span.style.left = item.x.toFixed(2) + '%';
+        item.span.style.top = item.y.toFixed(2) + '%';
+      });
+    }
+    requestAnimationFrame(t => this.animate(t));
+  }
+
+  /** Grundtempo mal Altersfaktor: ein Wort, das schon 10 Wörter alt ist, ist viermal so schnell wie ein neues. */
+  static velocity(speed, age) {
+    return speed * 0.35 * (1 + age * 0.3);
   }
 
   /** words: bisher eingeblendete Wörter (ältestes zuerst); frozen: nach einem Buzzer eingefroren. */
@@ -24,7 +60,8 @@ class WordCloud {
       this.add(words[i]);
     }
     this.restyle();
-    this.el.classList.toggle('frozen', !!frozen);
+    this.frozen = !!frozen;
+    this.el.classList.toggle('frozen', this.frozen);
   }
 
   clear() {
@@ -41,11 +78,11 @@ class WordCloud {
     span.style.left = pos.x + '%';
     span.style.top = pos.y + '%';
     span.style.setProperty('--tilt', ((this.random() - 0.5) * 10).toFixed(1) + 'deg');
-    span.style.setProperty('--drift', (6 + this.random() * 6).toFixed(1) + 's');
-    span.style.setProperty('--delay', (-this.random() * 6).toFixed(1) + 's');
+    const angle = this.random() * 2 * Math.PI;
     this.el.appendChild(span);
     setTimeout(() => span.classList.remove('new'), 1200);
-    this.items.push({ span, x: pos.x, y: pos.y });
+    // Horizontal etwas langsamer, weil die Wolke breiter als hoch ist (Angaben in Prozent).
+    this.items.push({ span, x: pos.x, y: pos.y, dx: Math.cos(angle) * 0.6, dy: Math.sin(angle) });
   }
 
   /** Sucht unter mehreren zufälligen Kandidaten die Stelle mit dem größten Abstand zu den jüngsten Wörtern. */
