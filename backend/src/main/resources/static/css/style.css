@@ -75,7 +75,8 @@ button:disabled { opacity: 0.45; cursor: not-allowed; }
 }
 .cloud { position: absolute; inset: 0; z-index: 0; font-size: clamp(11px, 1.6vw, 22px); transition: box-shadow 0.3s; }
 .cloud .word {
-  position: absolute; transform: translate(-50%, -50%) rotate(calc(var(--tilt) + var(--spin, 0deg))); white-space: nowrap;
+  position: absolute; white-space: nowrap;
+  transform: translate(-50%, -50%) translate(var(--jx, 0px), var(--jy, 0px)) rotate(calc(var(--tilt) + var(--spin, 0deg))) scale(var(--pulse, 1));
   font-weight: 700; color: #cfd3f5; letter-spacing: 0.01em;
   transition: opacity 1.2s ease, font-size 1.2s ease, color 1.2s ease, text-shadow 1.2s ease;
 }
@@ -132,7 +133,7 @@ button:disabled { opacity: 0.45; cursor: not-allowed; }
 .host-buttons button { margin: 0; }
 .range-row { display: flex; align-items: center; gap: 12px; }
 .range-row input[type=range] { flex: 1; padding: 0; accent-color: var(--accent); background: none; border: 0; }
-.range-row output { min-width: 2ch; font-weight: 700; text-align: right; }
+.range-row output { min-width: 4ch; font-weight: 700; text-align: right; }
 .player-game .cloud-wrap { height: 42vh; min-height: 220px; }
 .screen .cloud-wrap { height: 68vh; }
 .screen .cloud { font-size: clamp(14px, 1.9vw, 30px); }
