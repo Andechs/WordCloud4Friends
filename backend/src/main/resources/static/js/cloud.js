@@ -1,6 +1,7 @@
 /*
  * Wortwolke: neue Wörter fliegen groß und leuchtend ein, ältere werden kleiner und verblassen.
- * Die Wörter wandern durch die Wolke; je länger ein Wort schon zu sehen ist, desto schneller.
+ * Die Wörter wandern durch die Wolke und drehen sich; je länger ein Wort schon zu sehen ist,
+ * desto schneller. Kein Wort wird blasser als WordCloud.MIN_OPACITY.
  * Startpositionen und Richtungen sind pro Runde zufällig, aber für alle Teilnehmer gleich
  * (Seed aus dem Rundenschlüssel).
  */
@@ -36,8 +37,10 @@ class WordCloud {
         item.y += item.dy * v * dt;
         if (item.x < 8 || item.x > 92) { item.dx = -item.dx; item.x = Math.min(92, Math.max(8, item.x)); }
         if (item.y < 8 || item.y > 92) { item.dy = -item.dy; item.y = Math.min(92, Math.max(8, item.y)); }
+        item.spin = (item.spin + item.spinDir * WordCloud.spinRate(this.speed, age) * dt) % 360;
         item.span.style.left = item.x.toFixed(2) + '%';
         item.span.style.top = item.y.toFixed(2) + '%';
+        item.span.style.setProperty('--spin', item.spin.toFixed(1) + 'deg');
       });
     }
     requestAnimationFrame(t => this.animate(t));
@@ -46,6 +49,14 @@ class WordCloud {
   /** Grundtempo mal Altersfaktor: ein Wort, das schon 10 Wörter alt ist, ist viermal so schnell wie ein neues. */
   static velocity(speed, age) {
     return speed * 0.35 * (1 + age * 0.3);
+  }
+
+  /**
+   * Drehung in Grad pro Sekunde: das neueste Wort dreht sich nicht, danach wird es mit jedem Wort schneller.
+   * Bei Tempo 3 braucht ein 10 Wörter altes Wort etwa 5 Sekunden für eine volle Umdrehung.
+   */
+  static spinRate(speed, age) {
+    return speed * age * 2.4;
   }
 
   /** words: bisher eingeblendete Wörter (ältestes zuerst); frozen: nach einem Buzzer eingefroren. */
@@ -82,7 +93,8 @@ class WordCloud {
     this.el.appendChild(span);
     setTimeout(() => span.classList.remove('new'), 1200);
     // Horizontal etwas langsamer, weil die Wolke breiter als hoch ist (Angaben in Prozent).
-    this.items.push({ span, x: pos.x, y: pos.y, dx: Math.cos(angle) * 0.6, dy: Math.sin(angle) });
+    const spinDir = this.random() < 0.5 ? -1 : 1;
+    this.items.push({ span, x: pos.x, y: pos.y, dx: Math.cos(angle) * 0.6, dy: Math.sin(angle), spin: 0, spinDir });
   }
 
   /** Sucht unter mehreren zufälligen Kandidaten die Stelle mit dem größten Abstand zu den jüngsten Wörtern. */
@@ -115,7 +127,7 @@ class WordCloud {
     this.items.forEach((item, i) => {
       const age = n - 1 - i;
       const s = item.span.style;
-      s.opacity = Math.max(0.1, 1 - age * 0.085).toFixed(2);
+      s.opacity = Math.max(WordCloud.MIN_OPACITY, 1 - age * 0.085).toFixed(2);
       s.fontSize = Math.max(0.85, 2.6 - age * 0.16).toFixed(2) + 'em';
       s.zIndex = String(100 - age);
       item.span.classList.toggle('newest', age === 0);
@@ -137,3 +149,6 @@ class WordCloud {
     };
   }
 }
+
+/** Untergrenze fürs Verblassen: auch das älteste Wort bleibt mit 10 % Deckkraft sichtbar. */
+WordCloud.MIN_OPACITY = 0.1;

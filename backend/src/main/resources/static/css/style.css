@@ -75,7 +75,7 @@ button:disabled { opacity: 0.45; cursor: not-allowed; }
 }
 .cloud { position: absolute; inset: 0; z-index: 0; font-size: clamp(11px, 1.6vw, 22px); transition: box-shadow 0.3s; }
 .cloud .word {
-  position: absolute; transform: translate(-50%, -50%) rotate(var(--tilt)); white-space: nowrap;
+  position: absolute; transform: translate(-50%, -50%) rotate(calc(var(--tilt) + var(--spin, 0deg))); white-space: nowrap;
   font-weight: 700; color: #cfd3f5; letter-spacing: 0.01em;
   transition: opacity 1.2s ease, font-size 1.2s ease, color 1.2s ease, text-shadow 1.2s ease;
 }
