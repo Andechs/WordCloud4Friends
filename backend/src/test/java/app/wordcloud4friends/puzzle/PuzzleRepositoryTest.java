@@ -15,7 +15,7 @@ class PuzzleRepositoryTest {
         for (Puzzle p : repository.findAll()) {
             assertThat(p.words()).as(p.id()).hasSize(20);
             assertThat(new HashSet<>(p.words())).as(p.id()).hasSize(20);
-            assertThat(p.difficulty()).as(p.id()).isBetween(1, 3);
+            assertThat(p.difficulty()).as(p.id()).isBetween(1, 4);
             assertThat(p.answer()).as(p.id()).isNotBlank();
         }
     }

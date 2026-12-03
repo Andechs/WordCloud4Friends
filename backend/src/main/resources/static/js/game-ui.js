@@ -4,6 +4,9 @@
  */
 'use strict';
 
+/** Sterne für die Schwierigkeit: Stufe 1–3 auf drei Plätzen, Stufe 4 zeigt vier volle Sterne. */
+const stars = d => '★'.repeat(d) + '☆'.repeat(Math.max(0, 3 - d));
+
 const Countdown = {
   deadline: 0,
   set(remainingMs) { this.deadline = performance.now() + remainingMs; },
@@ -46,7 +49,7 @@ class GameScreen {
     const team = i => game.teams[i];
     const teamLabel = i => `<span class="team-tag" style="--team:${team(i).color}">${escapeHtml(team(i).name)}</span>`;
     this.root.querySelector('.round-label').textContent = round ? `Runde ${round.number} von ${round.totalRounds}` : '';
-    this.root.querySelector('.stars').textContent = round ? '★'.repeat(round.difficulty) + '☆'.repeat(3 - round.difficulty) : '';
+    this.root.querySelector('.stars').textContent = round ? stars(round.difficulty) : '';
     this.root.querySelector('.word-count').textContent = round ? `${round.words.length} / ${round.totalWords} Wörter` : '';
     if (round) Countdown.set(round.remainingMs);
 
@@ -63,7 +66,7 @@ class GameScreen {
         `<li>${teamLabel(t.index)} <b>${t.score}</b> Punkte</li>`).join('')}</ol>`;
     } else if (round && round.phase === 'INTRO') {
       overlay = `<div class="muted">Gleich geht's los</div><div class="big">Runde ${round.number}</div>
-        <div class="stars-big">${'★'.repeat(round.difficulty)}${'☆'.repeat(3 - round.difficulty)}</div>
+        <div class="stars-big">${stars(round.difficulty)}</div>
         <div class="count" data-countdown></div>`;
     } else if (round && round.phase === 'RESOLVED') {
       const r = round.result;
