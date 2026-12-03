@@ -25,7 +25,7 @@ class DifficultyRangeTest {
         GameSettings d = GameSettings.defaults();
         GameSettings s = new GameSettings(2, d.teamNaming(), d.buzzerMode(), d.wrongAnswerRule(), 5, 7000, 10, 5, -1, 2, 0, 0);
         assertThat(s.minDifficulty()).isEqualTo(1);
-        assertThat(s.maxDifficulty()).isEqualTo(4);
+        assertThat(s.maxDifficulty()).isEqualTo(5);
     }
 
     @Test
@@ -46,7 +46,7 @@ class DifficultyRangeTest {
     @Test
     void rejectsInvalidRange() {
         assertThatThrownBy(() -> game.updateSettings(range(3, 2, 1))).hasMessageContaining("Schwierigkeit");
-        assertThatThrownBy(() -> game.updateSettings(range(1, 5, 1))).hasMessageContaining("Schwierigkeit");
+        assertThatThrownBy(() -> game.updateSettings(range(1, 6, 1))).hasMessageContaining("Schwierigkeit");
         Game noHardPuzzles = new Game("XYZAB", new int[] {0, 5, 4, 3, 0});
         assertThatThrownBy(() -> noHardPuzzles.updateSettings(range(4, 4, 1))).hasMessageContaining("keine Rätsel");
     }
