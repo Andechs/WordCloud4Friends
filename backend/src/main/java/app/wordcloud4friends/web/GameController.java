@@ -75,6 +75,7 @@ public class GameController {
                 "defaults", GameSettings.defaults(),
                 "maxTeams", GameSettings.MAX_TEAMS,
                 "puzzleCount", puzzles.count(),
+                "puzzlesPerDifficulty", puzzles.countByDifficulty(),
                 "teamNaming", Arrays.stream(TeamNaming.values()).map(v -> option(v.name(), v.label())).toList(),
                 "buzzerMode", Arrays.stream(BuzzerMode.values()).map(v -> option(v.name(), v.label())).toList(),
                 "wrongAnswerRule", Arrays.stream(WrongAnswerRule.values()).map(v -> option(v.name(), v.label())).toList());

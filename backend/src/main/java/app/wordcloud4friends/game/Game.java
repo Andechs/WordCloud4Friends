@@ -28,7 +28,8 @@ public final class Game {
     private final String code;
     private final String hostToken = UUID.randomUUID().toString();
     private final Instant createdAt = Instant.now();
-    private final int puzzleCount;
+    /** Anzahl der Rätsel je Schwierigkeit (Index = Schwierigkeit). */
+    private final int[] puzzlesPerDifficulty;
     private GameState state = GameState.LOBBY;
     private GameSettings settings = GameSettings.defaults();
     /** In Beitrittsreihenfolge, deshalb ist der erste Spieler einer Gruppe ihr Kapitän. */
@@ -37,9 +38,23 @@ public final class Game {
     private int[] scores = new int[0];
     private Round round;
 
-    Game(String code, int puzzleCount) {
+    Game(String code, int[] puzzlesPerDifficulty) {
         this.code = code;
-        this.puzzleCount = puzzleCount;
+        this.puzzlesPerDifficulty = puzzlesPerDifficulty.clone();
+    }
+
+    /** Für Tests: alle Rätsel gelten als leicht. */
+    Game(String code, int puzzleCount) {
+        this(code, new int[] {0, puzzleCount});
+    }
+
+    /** Wie viele Rätsel es im Schwierigkeitsbereich von {@code min} bis {@code max} gibt. */
+    int puzzleCount(int min, int max) {
+        int sum = 0;
+        for (int d = Math.max(min, 0); d <= max && d < puzzlesPerDifficulty.length; d++) {
+            sum += puzzlesPerDifficulty[d];
+        }
+        return sum;
     }
 
     public String code() {
@@ -70,7 +85,7 @@ public final class Game {
 
     public synchronized void updateSettings(GameSettings newSettings) {
         requireLobby();
-        newSettings.validate(puzzleCount);
+        newSettings.validate(this::puzzleCount);
         for (Player p : players.values()) {
             if (p.team() >= newSettings.teamCount()) {
                 throw new GameException("Gruppe " + (p.team() + 1) + " hat noch Spieler. "
@@ -150,16 +165,19 @@ public final class Game {
 
     // ------------------------------------------------------------------ Spielablauf
 
-    /** Startet das Spiel mit den ersten {@code settings.rounds()} Rätseln aus {@code shuffledPuzzles}. */
+    /** Startet das Spiel mit den ersten {@code settings.rounds()} Rätseln aus {@code shuffledPuzzles}, die im eingestellten Schwierigkeitsbereich liegen. */
     public synchronized void start(List<Puzzle> shuffledPuzzles, long now) {
         requireLobby();
         if (players.isEmpty()) {
             throw new GameException("Es ist noch niemand beigetreten.");
         }
-        if (shuffledPuzzles.size() < settings.rounds()) {
-            throw new GameException("Es gibt nur " + shuffledPuzzles.size() + " Rätsel.");
+        List<Puzzle> candidates = shuffledPuzzles.stream()
+                .filter(p -> p.difficulty() >= settings.minDifficulty() && p.difficulty() <= settings.maxDifficulty())
+                .toList();
+        if (candidates.size() < settings.rounds()) {
+            throw new GameException("Es gibt nur " + candidates.size() + " Rätsel in diesem Schwierigkeitsbereich.");
         }
-        playlist = List.copyOf(shuffledPuzzles.subList(0, settings.rounds()));
+        playlist = List.copyOf(candidates.subList(0, settings.rounds()));
         scores = new int[settings.teamCount()];
         state = GameState.RUNNING;
         startRound(0, now);

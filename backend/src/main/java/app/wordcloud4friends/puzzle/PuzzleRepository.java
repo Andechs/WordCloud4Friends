@@ -44,6 +44,13 @@ public class PuzzleRepository {
         return puzzles.size();
     }
 
+    /** Anzahl der Rätsel je Schwierigkeit; Index = Schwierigkeit, Index 0 bleibt leer. */
+    public int[] countByDifficulty() {
+        int[] counts = new int[Puzzle.MAX_DIFFICULTY + 1];
+        puzzles.forEach(p -> counts[p.difficulty()]++);
+        return counts;
+    }
+
     record PuzzleFile(int version, String language, List<Puzzle> puzzles) {
     }
 }

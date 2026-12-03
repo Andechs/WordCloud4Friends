@@ -139,3 +139,4 @@ button:disabled { opacity: 0.45; cursor: not-allowed; }
 .screen .cloud { font-size: clamp(14px, 1.9vw, 30px); }
 li.offline { opacity: 0.5; }
 li.offline::after { content: " (offline)"; font-size: 0.8em; }
+.range-row output.difficulty-stars { min-width: 5ch; text-align: left; letter-spacing: 1px; }

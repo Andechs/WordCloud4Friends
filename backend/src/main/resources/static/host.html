@@ -34,6 +34,17 @@
           <select id="buzzerMode"></select>
           <label for="wrongAnswerRule">Bei falscher Antwort</label>
           <select id="wrongAnswerRule"></select>
+          <label for="minDifficulty">Schwierigkeit von</label>
+          <div class="range-row">
+            <input id="minDifficulty" type="range" min="1" max="4" step="1">
+            <output id="minDifficultyValue" for="minDifficulty" class="difficulty-stars"></output>
+          </div>
+          <label for="maxDifficulty">Schwierigkeit bis</label>
+          <div class="range-row">
+            <input id="maxDifficulty" type="range" min="1" max="4" step="1">
+            <output id="maxDifficultyValue" for="maxDifficulty" class="difficulty-stars"></output>
+          </div>
+          <p class="muted" id="puzzleAvailability" style="margin:6px 0 0;font-size:0.85rem"></p>
           <label for="rounds">Anzahl Runden</label>
           <input id="rounds" type="number" min="1">
           <label for="wordInterval">Sekunden zwischen zwei Wörtern</label>
@@ -102,18 +113,29 @@
     options.map(o => `<option value="${o.value}">${escapeHtml(o.label)}</option>`).join('');
 
   let game;
+  let puzzlesPerDifficulty = [];
   fetch('api/options').then(r => r.json()).then(opts => {
     fill($('teamNaming'), opts.teamNaming);
     fill($('buzzerMode'), opts.buzzerMode);
     fill($('wrongAnswerRule'), opts.wrongAnswerRule);
     $('teamCount').max = opts.maxTeams;
     $('rounds').max = opts.puzzleCount;
+    puzzlesPerDifficulty = opts.puzzlesPerDifficulty;
+    $('minDifficulty').max = $('maxDifficulty').max = puzzlesPerDifficulty.length - 1;
     game = connectGame({ type: 'host', code, token }, msg => {
       if (msg.type === 'state') render(msg.game, msg.secret);
     });
 
     // Jede Änderung geht sofort an den Server; der schickt allen den neuen Stand.
-    $('settings').addEventListener('change', () => game.send({
+    $('settings').addEventListener('change', () => {
+      // Mehr Runden als Rätsel im Schwierigkeitsbereich gehen nicht: dann auf das Maximum kürzen.
+      const available = availablePuzzles();
+      if (available > 0 && Number($('rounds').value) > available) $('rounds').value = available;
+      sendSettings();
+    });
+  });
+
+  const sendSettings = () => game.send({
       type: 'settings',
       settings: {
         teamCount: Number($('teamCount').value),
@@ -125,9 +147,35 @@
         answerSeconds: Number($('answerSeconds').value),
         motionSpeed: Number($('motionSpeed').value),
         rotation: Number($('rotation').value),
-        vibration: Number($('vibration').value)
+        vibration: Number($('vibration').value),
+        minDifficulty: Number($('minDifficulty').value),
+        maxDifficulty: Number($('maxDifficulty').value)
       }
-    }));
+    });
+
+  /** Rätsel im eingestellten Schwierigkeitsbereich, live aus den Zählungen vom Server berechnet. */
+  function availablePuzzles() {
+    const min = Number($('minDifficulty').value), max = Number($('maxDifficulty').value);
+    return puzzlesPerDifficulty.slice(min, max + 1).reduce((a, b) => a + b, 0);
+  }
+
+  function showDifficulty() {
+    $('minDifficultyValue').textContent = '★'.repeat(Number($('minDifficulty').value));
+    $('maxDifficultyValue').textContent = '★'.repeat(Number($('maxDifficulty').value));
+    const available = availablePuzzles();
+    $('puzzleAvailability').textContent = available === 0
+      ? 'In diesem Bereich gibt es keine Rätsel.'
+      : `${available} Rätsel in diesem Bereich verfügbar, also höchstens ${available} ${available === 1 ? 'Runde' : 'Runden'}.`;
+    $('rounds').max = Math.max(1, available);
+  }
+  // Beim Ziehen schiebt ein Regler den anderen mit, damit „von“ nie über „bis“ liegt.
+  $('minDifficulty').addEventListener('input', () => {
+    if (Number($('minDifficulty').value) > Number($('maxDifficulty').value)) $('maxDifficulty').value = $('minDifficulty').value;
+    showDifficulty();
+  });
+  $('maxDifficulty').addEventListener('input', () => {
+    if (Number($('maxDifficulty').value) < Number($('minDifficulty').value)) $('minDifficulty').value = $('maxDifficulty').value;
+    showDifficulty();
   });
 
   function showRangeValues() {
@@ -167,7 +215,10 @@
       set('motionSpeed', s.motionSpeed);
       set('rotation', s.rotation);
       set('vibration', s.vibration);
+      set('minDifficulty', s.minDifficulty);
+      set('maxDifficulty', s.maxDifficulty);
       showRangeValues();
+      showDifficulty();
     }
     $('count').textContent = `(${state.playerCount} von ${state.maxPlayers} Spielern)`;
     renderTeams($('teams'), state, null);

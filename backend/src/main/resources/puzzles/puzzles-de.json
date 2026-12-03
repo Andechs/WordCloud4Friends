@@ -1,7 +1,7 @@
 {
   "version": 1,
   "language": "de",
-  "_comment": "Prototyp-Rätsel. words ist von vage (zuerst eingeblendet) nach eindeutig (zuletzt) sortiert. difficulty: 1=leicht, 2=mittel, 3=schwer. acceptedAnswers: zusätzlich gültige Antworten neben answer.",
+  "_comment": "Prototyp-Rätsel. words ist von vage (zuerst eingeblendet) nach eindeutig (zuletzt) sortiert. difficulty: 1=leicht, 2=mittel, 3=schwer, 4=sehr schwer (Wörter legen bewusst falsche Spuren). acceptedAnswers: zusätzlich gültige Antworten neben answer.",
   "puzzles": [
     {
       "id": "bienen",
@@ -644,6 +644,115 @@
         "Emmentaler",
         "Locher",
         "Schweizer Käse"
+      ]
+    },
+    {
+      "id": "versteckte-zahlen",
+      "answer": "Versteckte Zahlen",
+      "acceptedAnswers": [
+        "Zahlen",
+        "Zahl",
+        "Zahlwörter",
+        "Zahlwort",
+        "Zahlen im Wort",
+        "versteckte Zahl",
+        "Zahlen versteckt"
+      ],
+      "difficulty": 4,
+      "words": [
+        "Revier",
+        "Wachtel",
+        "Zweig",
+        "Schelfeis",
+        "Einsiedler",
+        "Nachteule",
+        "Klavier",
+        "Dreist",
+        "Zweifel",
+        "Macht",
+        "Helfer",
+        "Schacht",
+        "Jahrzehnt",
+        "Siebenschläfer",
+        "Elfenbein",
+        "Achtung",
+        "Neunauge",
+        "Dreirad",
+        "Hundertwasser",
+        "Sechserpack"
+      ]
+    },
+    {
+      "id": "beruehmte-hunde",
+      "answer": "Berühmte Hunde",
+      "acceptedAnswers": [
+        "Hunde",
+        "Hund",
+        "Beruehmte Hunde",
+        "Filmhunde",
+        "Filmhund",
+        "Comichunde",
+        "Hundenamen"
+      ],
+      "difficulty": 4,
+      "words": [
+        "Pluto",
+        "Beethoven",
+        "Laika",
+        "Marley",
+        "Krypto",
+        "Balto",
+        "Hachiko",
+        "Pongo",
+        "Rantanplan",
+        "Odie",
+        "Idefix",
+        "Struppi",
+        "Goofy",
+        "Scooby-Doo",
+        "Snoopy",
+        "Lassie",
+        "Bello",
+        "Fiffi",
+        "Kommissar Rex",
+        "Hundehütte"
+      ]
+    },
+    {
+      "id": "zaehne",
+      "answer": "Hat Zähne",
+      "acceptedAnswers": [
+        "Zähne",
+        "Zahn",
+        "Zaehne",
+        "Dinge mit Zähnen",
+        "hat Zähne",
+        "mit Zähnen",
+        "gezahnt",
+        "Gebiss"
+      ],
+      "difficulty": 4,
+      "words": [
+        "Zeit",
+        "Briefmarke",
+        "Kamm",
+        "Rechen",
+        "Kettenblatt",
+        "Getriebe",
+        "Reißverschluss",
+        "Säge",
+        "Bagger",
+        "Brotmesser",
+        "Biber",
+        "Hai",
+        "Krokodil",
+        "Piranha",
+        "Vampir",
+        "Säbelzahntiger",
+        "Zahnrad",
+        "Löwenzahn",
+        "Zahnfee",
+        "Gebiss"
       ]
     }
   ]

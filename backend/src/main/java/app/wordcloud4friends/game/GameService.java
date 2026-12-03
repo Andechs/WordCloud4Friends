@@ -37,7 +37,7 @@ public class GameService {
     public CreatedGame create() {
         Game game;
         do {
-            game = new Game(randomCode(), puzzles.count());
+            game = new Game(randomCode(), puzzles.countByDifficulty());
         } while (games.putIfAbsent(game.code(), game) != null);
         return new CreatedGame(game.code(), game.hostToken());
     }
