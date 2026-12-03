@@ -1,6 +1,9 @@
 package app.wordcloud4friends.game;
 
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
+import java.util.Random;
 
 /** Wie die Gruppen heißen. Der Spielleiter wählt das Schema aus. */
 public enum TeamNaming {
@@ -11,7 +14,13 @@ public enum TeamNaming {
     ICE_CREAM("Eissorten", List.of("Vanille", "Schokolade", "Erdbeere", "Stracciatella", "Pistazie",
             "Zitrone", "Haselnuss", "Mango", "Malaga", "Himbeere")),
     BANDS("Bekannte Bands", List.of("The Beatles", "ABBA", "Queen", "Die Toten Hosen", "The Rolling Stones",
-            "Coldplay", "Kraftwerk", "Metallica", "U2", "Die Ärzte"));
+            "Coldplay", "Kraftwerk", "Metallica", "U2", "Die Ärzte")),
+    CAR_BRANDS("Automarken", List.of("Audi", "BMW", "Mercedes", "Porsche", "Volkswagen", "Ferrari", "Toyota",
+            "Volvo", "Tesla", "Lamborghini", "Opel", "Fiat")),
+    DESTINATIONS("Urlaubsziele", List.of("Mallorca", "Paris", "New York", "Rom", "Barcelona", "Kreta", "Malediven",
+            "Bali", "Gardasee", "Sylt", "Kapstadt", "Tokio")),
+    APPLIANCES("Elektrogeräte", List.of("Toaster", "Staubsauger", "Föhn", "Mixer", "Kühlschrank", "Waschmaschine",
+            "Mikrowelle", "Wasserkocher", "Bügeleisen", "Kaffeemaschine", "Fernseher", "Spülmaschine"));
 
     /** Anzeigefarben der Gruppen, unabhängig vom Namensschema. */
     public static final List<String> TEAM_COLORS = List.of(
@@ -30,11 +39,44 @@ public enum TeamNaming {
         return label;
     }
 
-    /** Name der Gruppe {@code index}; {@code captainName} darf null sein, solange niemand beigetreten ist. */
-    public String teamName(int index, String captainName) {
+    /** Wie viele Namen das Schema hat (0 beim Kapitäns-Schema, dessen Namen sich aus den Spielern ergeben). */
+    public int size() {
+        return names.size();
+    }
+
+    /**
+     * Zufällige Reihenfolge der Namen für ein Spiel, damit nicht immer „Rot“ und „Blau“ drankommen.
+     * Beim Kapitäns-Schema bleibt die Reihenfolge fest. Es gibt immer mindestens {@link GameSettings#MAX_TEAMS} Einträge.
+     */
+    public List<Integer> randomOrder(Random random) {
+        List<Integer> order = new ArrayList<>();
+        for (int i = 0; i < Math.max(size(), GameSettings.MAX_TEAMS); i++) {
+            order.add(i);
+        }
+        if (this != CAPTAIN) {
+            Collections.shuffle(order, random);
+        }
+        return order;
+    }
+
+    /**
+     * Name an Position {@code slot} des Schemas (siehe {@link #randomOrder}); {@code captainName} darf null sein,
+     * solange niemand beigetreten ist. {@code index} ist die Nummer des Teams im Spiel.
+     */
+    public String teamName(int index, int slot, String captainName) {
         if (this == CAPTAIN) {
             return captainName == null ? "Team " + (index + 1) : "Team " + captainName;
         }
-        return names.get(index);
+        return names.get(slot);
+    }
+
+    /** Name in fester Reihenfolge, Team {@code index} bekommt den {@code index}-ten Namen. */
+    public String teamName(int index, String captainName) {
+        return teamName(index, index, captainName);
+    }
+
+    /** Anzeigefarbe: beim Farben-Schema passend zum Namen, sonst nach Teamnummer. */
+    public String color(int index, int slot) {
+        return TEAM_COLORS.get(this == COLORS ? slot : index);
     }
 }

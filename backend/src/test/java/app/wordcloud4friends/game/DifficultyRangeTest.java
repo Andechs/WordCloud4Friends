@@ -70,7 +70,7 @@ class DifficultyRangeTest {
 
     private static GameSettings range(int min, int max, int rounds) {
         GameSettings d = GameSettings.defaults();
-        return new GameSettings(2, d.teamNaming(), d.buzzerMode(), d.wrongAnswerRule(), rounds, 7000, 10, 5, -1, 2, min, max);
+        return new GameSettings(1, d.teamNaming(), d.buzzerMode(), d.wrongAnswerRule(), rounds, 7000, 10, 5, -1, 2, min, max);
     }
 
     private static Puzzle puzzle(String id, int difficulty) {

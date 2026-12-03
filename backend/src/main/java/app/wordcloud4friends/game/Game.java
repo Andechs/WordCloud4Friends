@@ -8,6 +8,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Random;
 import java.util.UUID;
 
 /**
@@ -24,6 +25,8 @@ public final class Game {
     static final long RESOLVED_MS = 7_000;
     /** So lange darf ein Spieler in der Lobby weg sein (z. B. Seite neu geladen), bevor er entfernt wird. */
     static final long LOBBY_RECONNECT_MS = 30_000;
+    /** Bei automatischer Zuteilung entsteht ein neues Team erst, wenn alle Teams so viele Spieler haben. */
+    static final int AUTO_TEAM_SIZE = 2;
 
     private final String code;
     private final String hostToken = UUID.randomUUID().toString();
@@ -32,15 +35,26 @@ public final class Game {
     private final int[] puzzlesPerDifficulty;
     private GameState state = GameState.LOBBY;
     private GameSettings settings = GameSettings.defaults();
+    private final Random random;
+    /** Aktuelle Anzahl der Teams, zwischen Minimum und Maximum der Einstellungen. */
+    private int teamCount = settings.minTeams();
+    /** Zufällige Reihenfolge der Namen des Schemas: Team t heißt wie der Name an Stelle nameOrder[t]. */
+    private List<Integer> nameOrder;
     /** In Beitrittsreihenfolge, deshalb ist der erste Spieler einer Gruppe ihr Kapitän. */
     private final Map<String, Player> players = new LinkedHashMap<>();
     private List<Puzzle> playlist = List.of();
     private int[] scores = new int[0];
     private Round round;
 
-    Game(String code, int[] puzzlesPerDifficulty) {
+    Game(String code, int[] puzzlesPerDifficulty, Random random) {
         this.code = code;
         this.puzzlesPerDifficulty = puzzlesPerDifficulty.clone();
+        this.random = random;
+        this.nameOrder = new ArrayList<>(settings.teamNaming().randomOrder(random));
+    }
+
+    Game(String code, int[] puzzlesPerDifficulty) {
+        this(code, puzzlesPerDifficulty, new Random());
     }
 
     /** Für Tests: alle Rätsel gelten als leicht. */
@@ -86,19 +100,31 @@ public final class Game {
     public synchronized void updateSettings(GameSettings newSettings) {
         requireLobby();
         newSettings.validate(this::puzzleCount);
-        for (Player p : players.values()) {
-            if (p.team() >= newSettings.teamCount()) {
-                throw new GameException("Gruppe " + (p.team() + 1) + " hat noch Spieler. "
-                        + "Weniger Gruppen gehen erst, wenn sie leer ist.");
-            }
+        int highestUsed = players.values().stream().mapToInt(Player::team).max().orElse(-1);
+        if (highestUsed >= newSettings.maxTeams()) {
+            throw new GameException("„" + teamName(highestUsed) + "“ hat noch Spieler. "
+                    + "Weniger Teams gehen erst, wenn es leer ist.");
         }
+        // Neues Minimum: so viele Teams wie verlangt, aber keine mit Spielern verlieren; sonst bleibt es, wie es ist.
+        int count = newSettings.minTeams() != settings.minTeams()
+                ? Math.max(newSettings.minTeams(), highestUsed + 1)
+                : Math.max(newSettings.minTeams(), Math.min(teamCount, newSettings.maxTeams()));
+        if (newSettings.teamNaming() != settings.teamNaming()) {
+            nameOrder = new ArrayList<>(newSettings.teamNaming().randomOrder(random));
+        }
+        this.teamCount = Math.max(count, highestUsed + 1);
         this.settings = newSettings;
+    }
+
+    public synchronized int teamCount() {
+        return teamCount;
     }
 
     /**
      * Fügt einen Spieler hinzu.
      *
-     * @param team gewünschte Gruppe oder {@code null} für die kleinste Gruppe
+     * @param team gewünschte Gruppe ({@link #teamCount()} gründet ein neues Team) oder {@code null} für die
+     *     kleinste Gruppe; bei automatischer Zuteilung zählt der Wunsch nicht
      */
     public synchronized Player join(String rawName, Integer team) {
         requireLobby();
@@ -115,7 +141,8 @@ public final class Game {
         if (players.values().stream().anyMatch(p -> p.name().equalsIgnoreCase(name))) {
             throw new GameException("Der Name „" + name + "“ ist schon vergeben.");
         }
-        Player player = new Player(name, team == null ? smallestTeam() : checkedTeam(team));
+        boolean auto = settings.teamAssignment() == TeamAssignment.AUTO;
+        Player player = new Player(name, auto || team == null ? autoTeam(auto) : chosenTeam(team));
         players.put(player.id(), player);
         return player;
     }
@@ -139,7 +166,13 @@ public final class Game {
 
     public synchronized void switchTeam(String playerId, int team) {
         requireLobby();
-        player(playerId).orElseThrow(() -> new GameException("Spieler nicht gefunden.")).moveTo(checkedTeam(team));
+        if (settings.teamAssignment() == TeamAssignment.AUTO) {
+            throw new GameException("Die Teams werden in diesem Spiel automatisch zugeteilt.");
+        }
+        Player p = player(playerId).orElseThrow(() -> new GameException("Spieler nicht gefunden."));
+        if (team != p.team()) {
+            p.moveTo(chosenTeam(team));
+        }
     }
 
     public synchronized void leave(String playerId) {
@@ -160,7 +193,7 @@ public final class Game {
     }
 
     public synchronized String teamName(int team) {
-        return settings.teamNaming().teamName(team, captain(team).map(Player::name).orElse(null));
+        return settings.teamNaming().teamName(team, nameOrder.get(team), captain(team).map(Player::name).orElse(null));
     }
 
     // ------------------------------------------------------------------ Spielablauf
@@ -177,8 +210,9 @@ public final class Game {
         if (candidates.size() < settings.rounds()) {
             throw new GameException("Es gibt nur " + candidates.size() + " Rätsel in diesem Schwierigkeitsbereich.");
         }
+        prepareTeams();
         playlist = List.copyOf(candidates.subList(0, settings.rounds()));
-        scores = new int[settings.teamCount()];
+        scores = new int[teamCount];
         state = GameState.RUNNING;
         startRound(0, now);
     }
@@ -349,7 +383,7 @@ public final class Game {
     /** Momentaufnahme für alle Teilnehmer (ohne Lösung, solange die Runde läuft). */
     public synchronized GameView view(long now) {
         List<GameView.TeamView> teams = new ArrayList<>();
-        for (int t = 0; t < settings.teamCount(); t++) {
+        for (int t = 0; t < teamCount; t++) {
             String captainId = captain(t).map(Player::id).orElse(null);
             int team = t;
             List<GameView.PlayerView> members = players.values().stream()
@@ -357,7 +391,7 @@ public final class Game {
                     .map(p -> new GameView.PlayerView(p.id(), p.name(), p.id().equals(captainId), p.connected()))
                     .toList();
             int score = t < scores.length ? scores[t] : 0;
-            teams.add(new GameView.TeamView(t, teamName(t), TeamNaming.TEAM_COLORS.get(t), captainId, members, score));
+            teams.add(new GameView.TeamView(t, teamName(t), settings.teamNaming().color(t, nameOrder.get(t)), captainId, members, score));
         }
         return new GameView(code, state, settings, teams, players.size(), MAX_PLAYERS, roundView(now));
     }
@@ -398,12 +432,15 @@ public final class Game {
 
     // ------------------------------------------------------------------ Hilfen
 
+    private long teamSize(int team) {
+        return players.values().stream().filter(p -> p.team() == team).count();
+    }
+
     private int smallestTeam() {
         int best = 0;
         long bestSize = Long.MAX_VALUE;
-        for (int t = 0; t < settings.teamCount(); t++) {
-            int team = t;
-            long size = players.values().stream().filter(p -> p.team() == team).count();
+        for (int t = 0; t < teamCount; t++) {
+            long size = teamSize(t);
             if (size < bestSize) {
                 best = t;
                 bestSize = size;
@@ -412,11 +449,82 @@ public final class Game {
         return best;
     }
 
-    private int checkedTeam(int team) {
-        if (team < 0 || team >= settings.teamCount()) {
-            throw new GameException("Diese Gruppe gibt es nicht.");
+    /**
+     * Team für einen Spieler ohne Wunsch: das kleinste. Darf ein neues Team entstehen ({@code mayOpen}), dann
+     * sobald alle bestehenden Teams {@link #AUTO_TEAM_SIZE} Spieler haben und das Maximum noch nicht erreicht ist.
+     */
+    private int autoTeam(boolean mayOpen) {
+        int smallest = smallestTeam();
+        if (mayOpen && teamSize(smallest) >= AUTO_TEAM_SIZE && teamCount < settings.maxTeams()) {
+            return teamCount++;
+        }
+        return smallest;
+    }
+
+    /** Selbst gewähltes Team; die Nummer {@link #teamCount} gründet ein neues, solange das Maximum nicht erreicht ist. */
+    private int chosenTeam(int team) {
+        if (team == teamCount && teamCount < settings.maxTeams()) {
+            return teamCount++;
+        }
+        if (team < 0 || team >= teamCount) {
+            throw new GameException(team == teamCount
+                    ? "Mehr als " + settings.maxTeams() + " Teams sind in diesem Spiel nicht erlaubt."
+                    : "Diese Gruppe gibt es nicht.");
         }
         return team;
+    }
+
+    /**
+     * Vor dem Start: Es müssen mindestens so viele Teams Spieler haben, wie der Spielleiter verlangt. Leere Teams
+     * über dem Minimum fallen weg; bei automatischer Zuteilung werden die Teams noch einmal ausgeglichen, falls
+     * jemand gegangen ist.
+     */
+    private void prepareTeams() {
+        boolean auto = settings.teamAssignment() == TeamAssignment.AUTO;
+        long occupied = players.values().stream().mapToInt(Player::team).distinct().count();
+        long needed = settings.minTeams();
+        if (auto ? players.size() < needed : occupied < needed) {
+            throw new GameException("Es müssen mindestens " + needed + " Teams Spieler haben, bisher "
+                    + (auto ? "sind erst " + players.size() + " Spieler da."
+                            : (occupied == 1 ? "hat erst eines." : "haben erst " + occupied + ".")));
+        }
+        for (int t = teamCount - 1; t >= 0 && teamCount > (auto ? needed : 0); t--) {
+            if (teamSize(t) == 0) {
+                removeTeam(t);
+            }
+        }
+        if (auto) {
+            balanceTeams();
+        }
+    }
+
+    private void removeTeam(int team) {
+        for (Player p : players.values()) {
+            if (p.team() > team) {
+                p.moveTo(p.team() - 1);
+            }
+        }
+        nameOrder.add(nameOrder.remove(team)); // die übrigen Teams behalten ihre Namen
+        teamCount--;
+    }
+
+    /** Verschiebt die zuletzt Beigetretenen, bis sich die Teams um höchstens einen Spieler unterscheiden. */
+    private void balanceTeams() {
+        while (true) {
+            int smallest = smallestTeam();
+            int largest = 0;
+            for (int t = 1; t < teamCount; t++) {
+                if (teamSize(t) > teamSize(largest)) {
+                    largest = t;
+                }
+            }
+            if (teamSize(largest) - teamSize(smallest) <= 1) {
+                return;
+            }
+            int from = largest;
+            Player last = players.values().stream().filter(p -> p.team() == from).reduce((a, b) -> b).orElseThrow();
+            last.moveTo(smallest);
+        }
     }
 
     private void requireLobby() {

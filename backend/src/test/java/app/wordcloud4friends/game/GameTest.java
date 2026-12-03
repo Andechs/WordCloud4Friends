@@ -41,7 +41,9 @@ class GameTest {
     @Test
     void namingSchemesProvideNames() {
         game.updateSettings(withNaming(TeamNaming.ICE_CREAM));
-        assertThat(game.teamName(1)).isEqualTo("Schokolade");
+        assertThat(game.teamName(1)).isIn("Vanille", "Schokolade", "Erdbeere", "Stracciatella", "Pistazie",
+                "Zitrone", "Haselnuss", "Mango", "Malaga", "Himbeere");
+        assertThat(game.teamName(1)).isNotEqualTo(game.teamName(0));
         for (TeamNaming naming : TeamNaming.values()) {
             for (int t = 0; t < GameSettings.MAX_TEAMS; t++) {
                 assertThat(naming.teamName(t, "X")).isNotBlank();
@@ -77,7 +79,7 @@ class GameTest {
     void cannotRemoveTeamsThatStillHavePlayers() {
         game.join("Anna", 1);
         assertThatThrownBy(() -> game.updateSettings(withTeams(1))).isInstanceOf(GameException.class);
-        assertThat(game.settings().teamCount()).isEqualTo(2);
+        assertThat(game.teamCount()).isEqualTo(2);
     }
 
     @Test
@@ -119,14 +121,14 @@ class GameTest {
     @Test
     void captainOnlyBuzzerModeIsStored() {
         GameSettings d = GameSettings.defaults();
-        game.updateSettings(new GameSettings(d.teamCount(), d.teamNaming(), BuzzerMode.CAPTAIN_ONLY,
+        game.updateSettings(new GameSettings(2, d.teamNaming(), BuzzerMode.CAPTAIN_ONLY,
                 d.wrongAnswerRule(), d.rounds(), d.wordIntervalMs(), d.answerSeconds(), d.motionSpeed(), d.rotation(), d.vibration()));
         assertThat(game.view().settings().buzzerMode()).isEqualTo(BuzzerMode.CAPTAIN_ONLY);
     }
 
     private static GameSettings withNaming(TeamNaming naming) {
         GameSettings d = GameSettings.defaults();
-        return new GameSettings(d.teamCount(), naming, d.buzzerMode(), d.wrongAnswerRule(),
+        return new GameSettings(2, naming, d.buzzerMode(), d.wrongAnswerRule(),
                 d.rounds(), d.wordIntervalMs(), d.answerSeconds(), d.motionSpeed(), d.rotation(), d.vibration());
     }
 
