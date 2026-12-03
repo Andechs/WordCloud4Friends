@@ -9,12 +9,13 @@ public final class Scoring {
     }
 
     /**
-     * @param difficulty 1 bis 4
+     * @param difficulty 1 bis 5
      * @param wordsShown wie viele Wörter beim Buzzern zu sehen waren (mindestens 1)
      * @param totalWords Gesamtzahl der Wörter des Rätsels
      */
     public static int points(int difficulty, int wordsShown, int totalWords) {
         int base = switch (difficulty) {
+            case 5 -> 400;
             case 4 -> 250;
             case 3 -> 200;
             case 2 -> 150;

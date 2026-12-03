@@ -4,7 +4,7 @@
  */
 'use strict';
 
-/** Sterne für die Schwierigkeit: Stufe 1–3 auf drei Plätzen, Stufe 4 zeigt vier volle Sterne. */
+/** Sterne für die Schwierigkeit: Stufe 1–3 auf drei Plätzen, ab Stufe 4 so viele volle Sterne wie die Stufe. */
 const stars = d => '★'.repeat(d) + '☆'.repeat(Math.max(0, 3 - d));
 
 const Countdown = {
