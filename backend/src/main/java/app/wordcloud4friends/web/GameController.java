@@ -4,6 +4,7 @@ import app.wordcloud4friends.game.BuzzerMode;
 import app.wordcloud4friends.game.GameException;
 import app.wordcloud4friends.game.GameService;
 import app.wordcloud4friends.game.GameSettings;
+import app.wordcloud4friends.game.TeamAssignment;
 import app.wordcloud4friends.game.TeamNaming;
 import app.wordcloud4friends.game.WrongAnswerRule;
 import app.wordcloud4friends.puzzle.PuzzleRepository;
@@ -49,7 +50,8 @@ public class GameController {
     @GetMapping("/games/{code}")
     public Map<String, Object> info(@PathVariable String code) {
         var game = games.get(code);
-        return Map.of("code", game.code(), "state", game.state(), "teams", game.view().teams());
+        var view = game.view();
+        return Map.of("code", game.code(), "state", game.state(), "teams", view.teams(), "settings", view.settings());
     }
 
     /** QR-Code mit dem Beitrittslink, damit Spieler im Raum einfach mit dem Handy scannen. */
@@ -76,6 +78,7 @@ public class GameController {
                 "maxTeams", GameSettings.MAX_TEAMS,
                 "puzzleCount", puzzles.count(),
                 "puzzlesPerDifficulty", puzzles.countByDifficulty(),
+                "teamAssignment", Arrays.stream(TeamAssignment.values()).map(v -> option(v.name(), v.label())).toList(),
                 "teamNaming", Arrays.stream(TeamNaming.values()).map(v -> option(v.name(), v.label())).toList(),
                 "buzzerMode", Arrays.stream(BuzzerMode.values()).map(v -> option(v.name(), v.label())).toList(),
                 "wrongAnswerRule", Arrays.stream(WrongAnswerRule.values()).map(v -> option(v.name(), v.label())).toList());

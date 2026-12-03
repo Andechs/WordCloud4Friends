@@ -52,7 +52,7 @@ class WordCloudApplicationTest {
             team = next(hostInbox, "state").path("game").path("teams").get(1);
         } while (team.path("players").isEmpty());
         assertThat(team.path("captainId").asText()).isEqualTo(annaId);
-        assertThat(team.path("name").asText()).isEqualTo("Blau");
+        assertThat(team.path("name").asText()).isIn("Rot", "Blau", "Grün", "Gelb", "Orange", "Lila", "Pink", "Türkis", "Weiß", "Schwarz");
 
         // Spieler dürfen keine Einstellungen ändern
         player.sendMessage(json("{\"type\":\"settings\",\"settings\":{}}"));

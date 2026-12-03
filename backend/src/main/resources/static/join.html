@@ -15,8 +15,11 @@
     <form id="join-form">
       <label for="name">Dein Name</label>
       <input id="name" maxlength="20" autocomplete="nickname" required>
-      <label for="team">Gruppe</label>
-      <select id="team"><option value="">Automatisch zuteilen</option></select>
+      <div id="team-choice">
+        <label for="team">Gruppe</label>
+        <select id="team"><option value="">Automatisch zuteilen</option></select>
+      </div>
+      <p class="muted hidden" id="auto-hint">Die Teams werden automatisch und ausgeglichen zugeteilt.</p>
       <button type="submit">Los geht's</button>
     </form>
   </section>
@@ -27,6 +30,7 @@
       <p class="muted" id="status">Warte, bis der Spielleiter das Spiel startet …</p>
     </div>
     <div class="teams" id="teams" style="margin-top:16px"></div>
+    <div class="row" style="margin-top:12px"><button class="secondary hidden" id="new-team">Neues Team gründen</button></div>
   </section>
 
   <section class="hidden player-game" id="running"></section>
@@ -54,9 +58,15 @@
       const info = await res.json();
       if (!res.ok) { showError(info.message); $('join-form').querySelector('button').disabled = true; return; }
       if (info.state !== 'LOBBY') { showError('Das Spiel läuft schon, ein Beitritt ist nicht mehr möglich.'); }
+      const auto = info.settings.teamAssignment === 'AUTO';
+      $('team-choice').classList.toggle('hidden', auto);
+      $('auto-hint').classList.toggle('hidden', !auto);
       $('team').querySelectorAll('option[data-team]').forEach(o => o.remove());
       info.teams.forEach(t => $('team').insertAdjacentHTML('beforeend',
         `<option data-team value="${t.index}">${escapeHtml(t.name)}</option>`));
+      if (info.teams.length < info.settings.maxTeams) {
+        $('team').insertAdjacentHTML('beforeend', `<option data-team value="${info.teams.length}">Neues Team gründen</option>`);
+      }
     });
   }
 
@@ -102,10 +112,16 @@
     const captain = !!myTeam && myTeam.captainId === myId;
 
     if (inLobby) {
+      const choose = state.settings.teamAssignment !== 'AUTO';
       $('status').textContent = (captain ? 'Du bist Kapitän deiner Gruppe. ' : '')
+        + (choose ? '' : 'Die Teams werden automatisch zugeteilt. ')
         + 'Warte, bis der Spielleiter das Spiel startet …';
-      renderTeams($('teams'), state, myId, team => team === myTeam ? ''
+      renderTeams($('teams'), state, myId, team => team === myTeam || !choose ? ''
         : `<button class="secondary" data-team="${team.index}">Hierher wechseln</button>`);
+      const canFound = choose && state.teams.length < state.settings.maxTeams
+        && !(myTeam && myTeam.players.length === 1);
+      $('new-team').classList.toggle('hidden', !canFound);
+      $('new-team').dataset.team = state.teams.length;
       return;
     }
 
@@ -172,6 +188,9 @@
     }
   });
 
+  $('new-team').addEventListener('click', () => {
+    if (game) game.send({ type: 'switchTeam', team: Number($('new-team').dataset.team) });
+  });
   $('teams').addEventListener('click', e => {
     const team = e.target.dataset.team;
     if (team !== undefined && game) game.send({ type: 'switchTeam', team: Number(team) });

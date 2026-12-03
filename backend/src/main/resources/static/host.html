@@ -26,8 +26,19 @@
       <section class="card">
         <h2>Spielparameter</h2>
         <form id="settings">
-          <label for="teamCount">Anzahl Gruppen</label>
-          <input id="teamCount" type="number" min="1">
+          <div class="row" style="gap:12px">
+            <div style="flex:1">
+              <label for="minTeams">Teams mindestens</label>
+              <input id="minTeams" type="number" min="1">
+            </div>
+            <div style="flex:1">
+              <label for="maxTeams">Teams höchstens</label>
+              <input id="maxTeams" type="number" min="1">
+            </div>
+          </div>
+          <label for="teamAssignment">Teamwahl</label>
+          <select id="teamAssignment"></select>
+          <p class="muted" id="teamHint" style="margin:6px 0 0;font-size:0.85rem"></p>
           <label for="teamNaming">Gruppen benennen nach</label>
           <select id="teamNaming"></select>
           <label for="buzzerMode">Wer darf buzzern?</label>
@@ -116,9 +127,10 @@
   let puzzlesPerDifficulty = [];
   fetch('api/options').then(r => r.json()).then(opts => {
     fill($('teamNaming'), opts.teamNaming);
+    fill($('teamAssignment'), opts.teamAssignment);
     fill($('buzzerMode'), opts.buzzerMode);
     fill($('wrongAnswerRule'), opts.wrongAnswerRule);
-    $('teamCount').max = opts.maxTeams;
+    $('minTeams').max = $('maxTeams').max = opts.maxTeams;
     $('rounds').max = opts.puzzleCount;
     puzzlesPerDifficulty = opts.puzzlesPerDifficulty;
     $('minDifficulty').max = $('maxDifficulty').max = puzzlesPerDifficulty.length - 1;
@@ -131,6 +143,11 @@
       // Mehr Runden als Rätsel im Schwierigkeitsbereich gehen nicht: dann auf das Maximum kürzen.
       const available = availablePuzzles();
       if (available > 0 && Number($('rounds').value) > available) $('rounds').value = available;
+      // „mindestens“ darf nie über „höchstens“ liegen: das zuletzt geänderte Feld schiebt das andere mit.
+      const min = Number($('minTeams').value), max = Number($('maxTeams').value);
+      if (min > max) {
+        if (document.activeElement === $('maxTeams')) $('minTeams').value = max; else $('maxTeams').value = min;
+      }
       sendSettings();
     });
   });
@@ -138,7 +155,9 @@
   const sendSettings = () => game.send({
       type: 'settings',
       settings: {
-        teamCount: Number($('teamCount').value),
+        minTeams: Number($('minTeams').value),
+        maxTeams: Number($('maxTeams').value),
+        teamAssignment: $('teamAssignment').value,
         teamNaming: $('teamNaming').value,
         buzzerMode: $('buzzerMode').value,
         wrongAnswerRule: $('wrongAnswerRule').value,
@@ -205,7 +224,12 @@
     if (JSON.stringify(s) !== lastSettings) {
       lastSettings = JSON.stringify(s);
       const set = (id, value) => { if (document.activeElement !== $(id)) $(id).value = value; };
-      set('teamCount', s.teamCount);
+      set('minTeams', s.minTeams);
+      set('maxTeams', s.maxTeams);
+      set('teamAssignment', s.teamAssignment);
+      $('teamHint').textContent = s.teamAssignment === 'AUTO'
+        ? `Neue Teams entstehen automatisch, sobald alle Teams ${s.minTeams === s.maxTeams ? 'besetzt sind' : 'zwei Spieler haben'}. Vor dem Start werden die Teams ausgeglichen.`
+        : (s.minTeams === s.maxTeams ? '' : 'Spieler können bis zum Maximum eigene Teams gründen.') + ' Leere Teams fallen beim Start weg.';
       set('teamNaming', s.teamNaming);
       set('buzzerMode', s.buzzerMode);
       set('wrongAnswerRule', s.wrongAnswerRule);
@@ -226,8 +250,11 @@
     const inLobby = state.state === 'LOBBY';
     $('lobby').classList.toggle('hidden', !inLobby);
     $('start').classList.toggle('hidden', !inLobby);
-    $('start').disabled = state.playerCount === 0;
-    $('start').title = state.playerCount === 0 ? 'Es muss mindestens ein Spieler beigetreten sein.' : '';
+    const occupied = state.teams.filter(t => t.players.length > 0).length;
+    const ready = s.teamAssignment === 'AUTO' ? state.playerCount >= s.minTeams : occupied >= s.minTeams;
+    $('start').disabled = state.playerCount === 0 || !ready;
+    $('start').title = state.playerCount === 0 ? 'Es muss mindestens ein Spieler beigetreten sein.'
+      : !ready ? `Es müssen mindestens ${s.minTeams} Teams Spieler haben.` : '';
     $('running').classList.toggle('hidden', inLobby);
     if (inLobby) return;
 
