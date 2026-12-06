@@ -12,8 +12,9 @@ class PuzzleRepositoryTest {
     @Test
     void loadsPuzzlesWithTwentyDistinctWords() {
         assertThat(repository.count()).isGreaterThanOrEqualTo(20);
-        assertThat(repository.countByDifficulty()[4]).isGreaterThanOrEqualTo(3);
-        assertThat(repository.countByDifficulty()[5]).isGreaterThanOrEqualTo(10);
+        for (int difficulty = 1; difficulty <= 5; difficulty++) {
+            assertThat(repository.countByDifficulty()[difficulty]).as("Stufe " + difficulty).isGreaterThanOrEqualTo(20);
+        }
         for (Puzzle p : repository.findAll()) {
             assertThat(p.words()).as(p.id()).hasSize(20);
             assertThat(new HashSet<>(p.words())).as(p.id()).hasSize(20);
