@@ -79,7 +79,9 @@ public class GameController {
                 "puzzleCount", puzzles.count(),
                 "puzzlesPerDifficulty", puzzles.countByDifficulty(),
                 "teamAssignment", Arrays.stream(TeamAssignment.values()).map(v -> option(v.name(), v.label())).toList(),
-                "teamNaming", Arrays.stream(TeamNaming.values()).map(v -> option(v.name(), v.label())).toList(),
+                "teamNaming", Arrays.stream(TeamNaming.values())
+                        .map(v -> Map.<String, Object>of("value", v.name(), "label", v.label(), "maxTeams", v.maxTeams()))
+                        .toList(),
                 "buzzerMode", Arrays.stream(BuzzerMode.values()).map(v -> option(v.name(), v.label())).toList(),
                 "wrongAnswerRule", Arrays.stream(WrongAnswerRule.values()).map(v -> option(v.name(), v.label())).toList());
     }

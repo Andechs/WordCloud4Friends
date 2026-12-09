@@ -8,6 +8,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Random;
 import java.util.Set;
 import java.util.stream.IntStream;
@@ -154,6 +155,50 @@ class TeamSettingsTest {
             assertThat(names).hasSize(10);
             game.updateSettings(game.settings().withTeams(2, 4, TeamAssignment.CHOOSE));
         }
+    }
+
+    @Test
+    void hogwartsHousesOnlyForUpToFourTeamsWithFixedColors() {
+        assertThat(TeamNaming.HOGWARTS.maxTeams()).isEqualTo(4);
+        teams(4, 4, TeamAssignment.CHOOSE);
+        Map<String, String> houseColors = Map.of("Gryffindor", "#d32f2f", "Slytherin", "#2e9d57",
+                "Ravenclaw", "#4a7fd6", "Hufflepuff", "#f2c12e");
+        for (int seed = 0; seed < 20; seed++) {
+            Game g = new Game("X", new int[] {0, 20}, new Random(seed));
+            g.updateSettings(g.settings().withTeams(4, 4, TeamAssignment.CHOOSE).withNaming(TeamNaming.HOGWARTS));
+            List<GameView.TeamView> view = g.view().teams();
+            assertThat(view).extracting(GameView.TeamView::name).containsExactlyInAnyOrderElementsOf(houseColors.keySet());
+            view.forEach(t -> assertThat(t.color()).isEqualTo(houseColors.get(t.name())));
+        }
+        teams(2, 5, TeamAssignment.CHOOSE);
+        assertThatThrownBy(() -> game.updateSettings(game.settings().withNaming(TeamNaming.HOGWARTS)))
+                .isInstanceOf(GameException.class).hasMessageContaining("höchstens 4 Teams");
+        game.updateSettings(game.settings().withTeams(2, 4, TeamAssignment.CHOOSE).withNaming(TeamNaming.HOGWARTS));
+        assertThatThrownBy(() -> teams(2, 5, TeamAssignment.CHOOSE)).isInstanceOf(GameException.class);
+    }
+
+    @Test
+    void iceCreamTeamsHaveTheirFlavourColor() {
+        for (int seed = 0; seed < 20; seed++) {
+            Game g = new Game("X", new int[] {0, 20}, new Random(seed));
+            g.updateSettings(g.settings().withTeams(10, 10, TeamAssignment.CHOOSE).withNaming(TeamNaming.ICE_CREAM));
+            g.view().teams().forEach(t -> {
+                switch (t.name()) {
+                    case "Pistazie" -> assertThat(t.color()).isEqualTo("#93c572");
+                    case "Schokolade" -> assertThat(t.color()).isEqualTo("#a0643c");
+                    case "Zitrone" -> assertThat(t.color()).isEqualTo("#fff35c");
+                    default -> { }
+                }
+            });
+            assertThat(g.view().teams()).extracting(GameView.TeamView::color).doesNotHaveDuplicates();
+        }
+    }
+
+    @Test
+    void schemesWithoutFixedColorsUseTeamNumber() {
+        game.updateSettings(game.settings().withNaming(TeamNaming.BANDS));
+        assertThat(game.view().teams().get(0).color()).isEqualTo(TeamNaming.TEAM_COLORS.get(0));
+        assertThat(game.view().teams().get(1).color()).isEqualTo(TeamNaming.TEAM_COLORS.get(1));
     }
 
     @Test

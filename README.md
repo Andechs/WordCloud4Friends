@@ -6,7 +6,7 @@ Begriffe mit einer gemeinsamen Eigenschaft erscheinen nach und nach in einer Wor
 
 ## Eckpunkte
 
-- **Spielleiter:** „Neues Spiel erstellen“ auf dem Startbildschirm führt zur Spielleiterseite mit den Spielparametern (u. a. Anzahl Gruppen, Benennung nach Farben, Kapitänsnamen, Fabelwesen, Eissorten oder Bands).
+- **Spielleiter:** „Neues Spiel erstellen“ auf dem Startbildschirm führt zur Spielleiterseite mit den Spielparametern (u. a. Anzahl Gruppen, Benennung nach Farben, Kapitänsnamen, Fabelwesen, Eissorten, Bands, Automarken, Urlaubszielen, Elektrogeräten oder, bei höchstens 4 Teams, Harry-Potter-Häusern). Farben, Eissorten und Harry-Potter-Häuser haben feste Teamfarben (z. B. Gryffindor rot, Pistazie grün); weitere Schemata bekommen sie über die Farbliste in `TeamNaming`.
 - **Teams:** Der erste Spieler einer Gruppe wird Teamkapitän.
 - **Spielmodi:** alle in einem Raum, alle übers Internet oder gemischt.
 - **Technik:** Java / Spring Boot (Backend, WebSockets), Browser-Frontend.
