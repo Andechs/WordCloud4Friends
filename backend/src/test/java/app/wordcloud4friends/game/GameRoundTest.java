@@ -151,7 +151,11 @@ class GameRoundTest {
         startAndReveal();
         assertThat(round().number()).isEqualTo(1);
         game.skipRound(now);
-        advance(Game.RESOLVED_MS);
+        assertThat(round().phase()).isEqualTo("RESOLVED");
+        advance(60_000);
+        assertThat(round().number()).as("Lösung bleibt stehen, bis der Spielleiter weiterklickt").isEqualTo(1);
+        assertThat(round().phase()).isEqualTo("RESOLVED");
+        game.skipRound(now);
         assertThat(round().number()).isEqualTo(2);
         assertThat(round().phase()).isEqualTo("INTRO");
         game.skipRound(now);

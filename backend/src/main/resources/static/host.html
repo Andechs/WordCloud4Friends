@@ -273,7 +273,9 @@
           `</div>` : '') +
         `<div class="host-buttons">` +
         (w && undecided ? `<button data-action="accept">„${escapeHtml(w.answer || '…')}“ von ${escapeHtml(w.name)} doch richtig werten</button>` : '') +
-        `<button class="secondary" data-action="skip">${round.phase === 'RESOLVED' ? 'Nächste Runde' : 'Runde auflösen'}</button>` +
+        (round.phase === 'RESOLVED'
+          ? `<button data-action="skip">${round.number < round.totalRounds ? 'Runde beendet, nächste Runde starten' : 'Runde beendet, zum Endstand'}</button>`
+          : `<button class="secondary" data-action="skip">Runde auflösen</button>`) +
         `<button class="secondary" data-action="end">Spiel beenden</button></div>`;
     } else if (state.state === 'FINISHED') {
       controls = `<a class="button" href="index.html">Neues Spiel</a>`;

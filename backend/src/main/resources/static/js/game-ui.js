@@ -78,7 +78,7 @@ class GameScreen {
         (r.team !== null
           ? `<div>${escapeHtml(r.playerName)} ${teamLabel(r.team)} hat's erkannt: <b>+${r.points}</b></div>`
           : `<div class="muted">Diesmal hat es niemand erraten.</div>`) +
-        `<div class="muted small">Nächste Runde in <span data-countdown></span> s</div>`;
+        `<div class="muted small">${this.role === 'HOST' ? 'Weiter geht es mit deinem Klick unten.' : 'Warte auf den Spielleiter …'}</div>`;
     }
     this.overlay.innerHTML = overlay;
     this.overlay.classList.toggle('hidden', overlay === '');
