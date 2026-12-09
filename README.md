@@ -67,15 +67,16 @@ Während die Wörter erscheinen, läuft Hintergrundmusik. Pro Rätsel wird zufä
 Die Dateien liegen unter `backend/src/main/resources/static/sounds/` und werden in `static/js/sound.js` (`SOUND_FILES`) eingetragen:
 
 - `sounds/music/` Hintergrund-Loops und der Ergebnis-Loop
-- `sounds/fx/` Effekte; vorbereitet sind `buzzer`, `correct`, `wrong`, `unsolved` und `final` (Endabrechnung). Datei ablegen und den Pfad in `SOUND_FILES.fx` statt `null` eintragen, dann spielen sie automatisch an der passenden Stelle.
+- `sounds/fx/` Effekte: `buzzer` ist belegt (`buzzer-alarm.mp3`), vorbereitet sind außerdem `correct`, `wrong`, `unsolved` und `final` (Endabrechnung). Datei ablegen und den Pfad in `SOUND_FILES.fx` statt `null` eintragen, dann spielen sie automatisch an der passenden Stelle.
 
 ### Quellen
 
-Alle Musik-Loops stammen von [Pixabay](https://pixabay.com) und stehen unter der [Pixabay-Inhaltslizenz](https://pixabay.com/service/license-summary/) (kostenlos nutzbar, keine Namensnennung nötig).
+Alle Sounds stammen von [Pixabay](https://pixabay.com) und stehen unter der [Pixabay-Inhaltslizenz](https://pixabay.com/service/license-summary/) (kostenlos nutzbar, keine Namensnennung nötig).
 
 | Datei | Original auf Pixabay |
 |---|---|
 | `clock-ticking.mp3` | dragon-studio: „Slow Cinematic Clock Ticking“ (357979) |
 | `dreamtime-loop.mp3` | deejaycoxknot: „Dreamtime Loop 120“ (435578) |
 | `epic-cinematic-result.mp3` | alexzavesa: „Epic Cinematic Loop 26s“ (601009), Ergebnis-Loop |
+| `fx/buzzer-alarm.mp3` | freesound_community: „Sci-Fi Facility Alarm Loop“ (96113), Buzzer-Effekt |
 | `heartbeat-loop.mp3` | yarzur_ofc: „SFX6 Horror Suspense Hiding Heartbeat Loop“ (323052) |
