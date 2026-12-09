@@ -91,6 +91,8 @@ public record GameSettings(
         check(minTeams >= 1 && maxTeams <= MAX_TEAMS && minTeams <= maxTeams,
                 "Es sind 1 bis " + MAX_TEAMS + " Teams möglich, das Minimum darf nicht über dem Maximum liegen.");
         check(teamNaming != null, "Bitte ein Namensschema für die Gruppen wählen.");
+        check(maxTeams <= teamNaming.maxTeams(),
+                "„" + teamNaming.label() + "“ reicht nur für höchstens " + teamNaming.maxTeams() + " Teams.");
         check(buzzerMode != null, "Bitte festlegen, wer buzzern darf.");
         check(wrongAnswerRule != null, "Bitte festlegen, was bei falschen Antworten passiert.");
         check(minDifficulty >= Puzzle.MIN_DIFFICULTY && maxDifficulty <= Puzzle.MAX_DIFFICULTY

@@ -126,11 +126,14 @@
 
   let game;
   let puzzlesPerDifficulty = [];
+  let allMaxTeams = 10;
   fetch('api/options').then(r => r.json()).then(opts => {
     fill($('teamNaming'), opts.teamNaming);
+    opts.teamNaming.forEach(o => $('teamNaming').querySelector(`option[value="${o.value}"]`).dataset.maxTeams = o.maxTeams);
     fill($('teamAssignment'), opts.teamAssignment);
     fill($('buzzerMode'), opts.buzzerMode);
     fill($('wrongAnswerRule'), opts.wrongAnswerRule);
+    allMaxTeams = opts.maxTeams;
     $('minTeams').max = $('maxTeams').max = opts.maxTeams;
     $('rounds').max = opts.puzzleCount;
     puzzlesPerDifficulty = opts.puzzlesPerDifficulty;
@@ -145,6 +148,10 @@
       const available = availablePuzzles();
       if (available > 0 && Number($('rounds').value) > available) $('rounds').value = available;
       // „mindestens“ darf nie über „höchstens“ liegen: das zuletzt geänderte Feld schiebt das andere mit.
+      // Namensschemata mit wenigen Namen (Harry-Potter-Häuser) begrenzen die Teamzahl.
+      const limit = namingLimit();
+      if (Number($('maxTeams').value) > limit) $('maxTeams').value = limit;
+      if (Number($('minTeams').value) > limit) $('minTeams').value = limit;
       const min = Number($('minTeams').value), max = Number($('maxTeams').value);
       if (min > max) {
         if (document.activeElement === $('maxTeams')) $('minTeams').value = max; else $('maxTeams').value = min;
@@ -152,6 +159,18 @@
       sendSettings();
     });
   });
+
+  const namingLimit = () => Number($('teamNaming').selectedOptions[0]?.dataset.maxTeams || allMaxTeams);
+
+  /** Schemata, die für die eingestellte Teamzahl zu wenige Namen haben, sind nicht wählbar. */
+  function updateNamingOptions(maxTeams) {
+    $('teamNaming').querySelectorAll('option').forEach(o => {
+      const limit = Number(o.dataset.maxTeams);
+      const tooFew = limit < maxTeams;
+      o.disabled = tooFew;
+      o.textContent = o.textContent.replace(/ \(nur bis \d+ Teams\)$/, '') + (tooFew ? ` (nur bis ${limit} Teams)` : '');
+    });
+  }
 
   const sendSettings = () => game.send({
       type: 'settings',
@@ -232,6 +251,8 @@
         ? `Neue Teams entstehen automatisch, sobald alle Teams ${s.minTeams === s.maxTeams ? 'besetzt sind' : 'zwei Spieler haben'}. Vor dem Start werden die Teams ausgeglichen.`
         : (s.minTeams === s.maxTeams ? '' : 'Spieler können bis zum Maximum eigene Teams gründen.') + ' Leere Teams fallen beim Start weg.';
       set('teamNaming', s.teamNaming);
+      updateNamingOptions(s.maxTeams);
+      $('minTeams').max = $('maxTeams').max = namingLimit();
       set('buzzerMode', s.buzzerMode);
       set('wrongAnswerRule', s.wrongAnswerRule);
       set('rounds', s.rounds);

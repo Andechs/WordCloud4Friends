@@ -45,7 +45,7 @@ class GameTest {
                 "Zitrone", "Haselnuss", "Mango", "Malaga", "Himbeere");
         assertThat(game.teamName(1)).isNotEqualTo(game.teamName(0));
         for (TeamNaming naming : TeamNaming.values()) {
-            for (int t = 0; t < GameSettings.MAX_TEAMS; t++) {
+            for (int t = 0; t < naming.maxTeams(); t++) {
                 assertThat(naming.teamName(t, "X")).isNotBlank();
             }
         }
