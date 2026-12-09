@@ -1,9 +1,12 @@
 /*
  * Ton für die Spielansicht: Hintergrundmusik während die Wörter erscheinen, später auch Effektsounds.
  *
+ * Ergebnis: Während die Lösung einer Runde und der Endstand angezeigt werden, läuft SOUND_FILES.result als Loop.
+ *
  * Musik: Pro Rätsel wird zufällig genau ein Loop aus SOUND_FILES.music gewählt (nie derselbe wie im
- * vorigen Rätsel) und die ganze Runde über lückenlos wiederholt. Beim Buzzern, am Rundenende und im
- * Endstand blendet die Musik aus; läuft die Runde nach einer falschen Antwort weiter, kommt derselbe Loop wieder.
+ * vorigen Rätsel) und die ganze Runde über lückenlos wiederholt. Beim Buzzern blendet sie aus; läuft die
+ * Runde nach einer falschen Antwort weiter, kommt derselbe Loop wieder. Bei Lösung und Endstand wird auf
+ * den Ergebnis-Loop umgeblendet.
  *
  * Effekte: Einen neuen Effekt einbauen = Datei nach sounds/fx/ legen und unten in SOUND_FILES.fx eintragen.
  * Solange ein Eintrag null ist, bleibt der Effekt stumm. Ausgelöst werden sie in SoundDirector.update().
@@ -18,6 +21,7 @@ const SOUND_FILES = {
     'sounds/music/dreamtime-loop.mp3',
     'sounds/music/heartbeat-loop.mp3',
   ],
+  result: 'sounds/music/epic-cinematic-result.mp3', // Loop zur Lösungsanzeige und zum Endstand
   fx: {
     buzzer: null,     // jemand hat gebuzzert
     correct: null,    // richtige Antwort
@@ -35,8 +39,8 @@ const Sound = {
   musicGain: null,
   fxGain: null,
   buffers: new Map(),          // url -> Promise<AudioBuffer|null>
-  musicWanted: false,
-  musicSource: null,
+  musicUrl: null,            // was gerade laufen soll (null = still)
+  musicSource: null,         // { source, gain } des laufenden Loops
   track: null,               // Loop des aktuellen Rätsels
   trackRound: null,
   musicToken: 0,
@@ -55,7 +59,6 @@ const Sound = {
     this.master = this.ctx.createGain();
     this.master.connect(this.ctx.destination);
     this.musicGain = this.ctx.createGain();
-    this.musicGain.gain.value = 0;
     this.musicGain.connect(this.master);
     this.fxGain = this.ctx.createGain();
     this.fxGain.connect(this.master);
@@ -68,7 +71,7 @@ const Sound = {
       }
     });
     ['pointerdown', 'keydown', 'touchend'].forEach(ev => document.addEventListener(ev, unlock, true));
-    SOUND_FILES.music.forEach(url => this.load(url)); // vorladen
+    [...SOUND_FILES.music, SOUND_FILES.result].forEach(url => url && this.load(url)); // vorladen
   },
 
   get blocked() { return !!this.ctx && this.ctx.state !== 'running'; },
@@ -115,39 +118,45 @@ const Sound = {
     this.track = choices[Math.floor(Math.random() * choices.length)];
   },
 
-  /** Musik soll laufen (true) oder ausblenden (false). Mehrfachaufrufe sind harmlos. */
-  music(wanted) {
+  /**
+   * Spielt url als Endlos-Loop (mit Überblendung) oder blendet mit null aus.
+   * Mehrfachaufrufe mit derselben url sind harmlos, der Loop läuft dann einfach weiter.
+   */
+  music(url) {
     this.init();
-    if (!this.ctx || wanted === this.musicWanted) return;
-    this.musicWanted = wanted;
-    const now = this.ctx.currentTime;
-    const gain = this.musicGain.gain;
-    gain.cancelScheduledValues(now);
-    gain.setValueAtTime(gain.value, now);
-    if (wanted) {
-      gain.linearRampToValueAtTime(1, now + MUSIC_FADE_SECONDS);
-      if (!this.musicSource) this.playTrack();
-    } else {
-      gain.linearRampToValueAtTime(0, now + MUSIC_FADE_SECONDS);
-      const source = this.musicSource;
-      this.musicSource = null;
-      this.musicToken++;
-      if (source) { try { source.stop(now + MUSIC_FADE_SECONDS + 0.05); } catch (e) { /* schon gestoppt */ } }
-    }
+    if (!this.ctx || url === this.musicUrl) return;
+    this.musicUrl = url;
+    const token = ++this.musicToken;
+    this.fadeOutMusic();
+    if (url) this.startLoop(url, token);
   },
 
-  async playTrack() {
-    const token = ++this.musicToken;
-    const url = this.track;
-    if (!url) return;
+  fadeOutMusic() {
+    const current = this.musicSource;
+    this.musicSource = null;
+    if (!current) return;
+    const now = this.ctx.currentTime;
+    const gain = current.gain.gain;
+    gain.cancelScheduledValues(now);
+    gain.setValueAtTime(gain.value, now);
+    gain.linearRampToValueAtTime(0, now + MUSIC_FADE_SECONDS);
+    try { current.source.stop(now + MUSIC_FADE_SECONDS + 0.05); } catch (e) { /* schon gestoppt */ }
+  },
+
+  async startLoop(url, token) {
     const buffer = await this.load(url);
-    if (token !== this.musicToken || !this.musicWanted || !buffer) return;
+    if (token !== this.musicToken || !buffer) return;
+    const gain = this.ctx.createGain();
+    gain.connect(this.musicGain);
     const source = this.ctx.createBufferSource();
     source.buffer = buffer;
     source.loop = true; // lückenlos wiederholen, bis die Musik ausgeblendet wird
-    source.connect(this.musicGain);
-    source.start(this.ctx.currentTime + 0.05);
-    this.musicSource = source;
+    source.connect(gain);
+    const now = this.ctx.currentTime;
+    gain.gain.setValueAtTime(0, now);
+    gain.gain.linearRampToValueAtTime(1, now + MUSIC_FADE_SECONDS);
+    source.start(now);
+    this.musicSource = { source, gain };
   },
 
   /** Spielt einen Effekt aus SOUND_FILES.fx, falls hinterlegt. */
@@ -179,7 +188,8 @@ class SoundDirector {
     this.last = now;
 
     if (round) Sound.chooseTrack(round.key);
-    Sound.music(phase === 'REVEALING');
+    Sound.music(phase === 'REVEALING' ? Sound.track
+      : (phase === 'RESOLVED' || phase === 'FINISHED') ? SOUND_FILES.result : null);
     if (!prev) return; // erster Zustand nach (Neu-)Laden: keine Effekte nachholen
 
     if (phase !== prev.phase || now.roundKey !== prev.roundKey) {

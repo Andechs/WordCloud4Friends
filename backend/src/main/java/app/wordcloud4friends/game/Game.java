@@ -22,7 +22,6 @@ public final class Game {
     public static final int MAX_NAME_LENGTH = 20;
     public static final int MAX_ANSWER_LENGTH = 60;
     static final long INTRO_MS = 3_000;
-    static final long RESOLVED_MS = 7_000;
     /** So lange darf ein Spieler in der Lobby weg sein (z. B. Seite neu geladen), bevor er entfernt wird. */
     static final long LOBBY_RECONNECT_MS = 30_000;
     /** Bei automatischer Zuteilung entsteht ein neues Team erst, wenn alle Teams so viele Spieler haben. */
@@ -218,7 +217,8 @@ public final class Game {
     }
 
     /**
-     * Schaltet zeitgesteuert weiter: nächstes Wort, Ablauf der Antwortzeit, nächste Runde.
+     * Schaltet zeitgesteuert weiter: nächstes Wort, Ablauf der Antwortzeit.
+     * Die Lösungsanzeige (RESOLVED) bleibt stehen, bis der Spielleiter die nächste Runde startet.
      *
      * @return ob sich etwas geändert hat, das die Clients sehen sollen
      */
@@ -257,10 +257,7 @@ public final class Game {
                 }
             }
             case RESOLVED -> {
-                if (now >= r.phaseEndsAt) {
-                    nextRound(now);
-                    return true;
-                }
+                // wartet auf den Spielleiter (skipRound)
             }
         }
         return false;
@@ -351,7 +348,6 @@ public final class Game {
         round.result = new Round.Result(round.puzzle.answer(), name, team, points, given);
         round.buzz = null;
         round.phase = Phase.RESOLVED;
-        round.phaseEndsAt = now + RESOLVED_MS;
     }
 
     private void wrongAnswer(String given, long now) {
@@ -375,7 +371,6 @@ public final class Game {
         round.result = new Round.Result(round.puzzle.answer(), null, null, 0, null);
         round.buzz = null;
         round.phase = Phase.RESOLVED;
-        round.phaseEndsAt = now + RESOLVED_MS;
     }
 
     // ------------------------------------------------------------------ Ansicht
@@ -414,8 +409,8 @@ public final class Game {
         }
         Round r = round;
         long remaining = switch (r.phase) {
-            case INTRO, BUZZED, RESOLVED -> Math.max(0, r.phaseEndsAt - now);
-            case REVEALING -> 0;
+            case INTRO, BUZZED -> Math.max(0, r.phaseEndsAt - now);
+            case REVEALING, RESOLVED -> 0;
         };
         List<String> words = r.puzzle.words().subList(0, r.revealed);
         GameView.BuzzView buzz = r.buzz == null ? null

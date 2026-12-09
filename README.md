@@ -30,7 +30,8 @@ Dann im Browser http://localhost:8080 öffnen. Tests laufen mit `mvnw.cmd test`.
 3. Wer buzzert, friert die Wolke für alle ein und hat die eingestellte Antwortzeit (Standard 10 Sekunden).
 4. Richtig: Das Team bekommt Punkte (leicht 100, mittel 150, schwer 200, anteilig weniger, je mehr Wörter schon zu sehen waren). Falsch oder zu langsam: Das Team ist für die Runde gesperrt, die Wolke läuft für die anderen weiter (optional mit 50 Minuspunkten).
 5. Die Antwortprüfung ist tolerant (Groß-/Kleinschreibung, Umlaute, Artikel, kleine Tippfehler). Der Spielleiter sieht die Lösung und kann eine falsch gewertete Antwort per Klick doch als richtig zählen.
-6. Nach der letzten Runde gibt es den Endstand.
+6. Die Lösung bleibt stehen, bis der Spielleiter auf „Runde beendet, nächste Runde starten“ klickt; eine neue Runde startet nie automatisch.
+7. Nach der letzten Runde gibt es den Endstand.
 
 Spieler, die die Seite neu laden oder kurz die Verbindung verlieren, werden automatisch wieder angemeldet.
 
@@ -61,11 +62,11 @@ Eine spätere Premium-Version soll Rätsel per KI erzeugen.
 
 ## Sound
 
-Während die Wörter erscheinen, läuft Hintergrundmusik. Pro Rätsel wird zufällig ein Loop gewählt (nie derselbe wie im vorigen Rätsel) und die ganze Runde über wiederholt. Beim Buzzern, am Rundenende und im Endstand blendet die Musik aus; geht die Runde nach einer falschen Antwort weiter, setzt derselbe Loop wieder ein. In der Kopfzeile jeder Spielansicht gibt es einen Ton-Knopf und einen Lautstärkeregler, die Einstellung merkt sich jedes Gerät. Browser spielen Ton erst nach einem Klick oder Tastendruck ab; bis dahin blinkt der Knopf „Ton an?“.
+Während die Wörter erscheinen, läuft Hintergrundmusik. Pro Rätsel wird zufällig ein Loop gewählt (nie derselbe wie im vorigen Rätsel) und die ganze Runde über wiederholt. Beim Buzzern blendet die Musik aus; geht die Runde nach einer falschen Antwort weiter, setzt derselbe Loop wieder ein. Während die Lösung einer Runde und der Endstand zu sehen sind, läuft ein eigener Ergebnis-Loop (`SOUND_FILES.result`). In der Kopfzeile jeder Spielansicht gibt es einen Ton-Knopf und einen Lautstärkeregler, die Einstellung merkt sich jedes Gerät. Browser spielen Ton erst nach einem Klick oder Tastendruck ab; bis dahin blinkt der Knopf „Ton an?“.
 
 Die Dateien liegen unter `backend/src/main/resources/static/sounds/` und werden in `static/js/sound.js` (`SOUND_FILES`) eingetragen:
 
-- `sounds/music/` Hintergrund-Loops
+- `sounds/music/` Hintergrund-Loops und der Ergebnis-Loop
 - `sounds/fx/` Effekte; vorbereitet sind `buzzer`, `correct`, `wrong`, `unsolved` und `final` (Endabrechnung). Datei ablegen und den Pfad in `SOUND_FILES.fx` statt `null` eintragen, dann spielen sie automatisch an der passenden Stelle.
 
 ### Quellen
@@ -76,4 +77,5 @@ Alle Musik-Loops stammen von [Pixabay](https://pixabay.com) und stehen unter der
 |---|---|
 | `clock-ticking.mp3` | dragon-studio: „Slow Cinematic Clock Ticking“ (357979) |
 | `dreamtime-loop.mp3` | deejaycoxknot: „Dreamtime Loop 120“ (435578) |
+| `epic-cinematic-result.mp3` | alexzavesa: „Epic Cinematic Loop 26s“ (601009), Ergebnis-Loop |
 | `heartbeat-loop.mp3` | yarzur_ofc: „SFX6 Horror Suspense Hiding Heartbeat Loop“ (323052) |
