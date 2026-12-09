@@ -23,7 +23,7 @@ const SOUND_FILES = {
   ],
   result: 'sounds/music/epic-cinematic-result.mp3', // Loop zur Lösungsanzeige und zum Endstand
   fx: {
-    buzzer: null,     // jemand hat gebuzzert
+    buzzer: 'sounds/fx/buzzer-alarm.mp3', // jemand hat gebuzzert
     correct: null,    // richtige Antwort
     wrong: null,      // falsche oder zu späte Antwort
     unsolved: null,   // Runde endet, niemand hat es erraten
@@ -71,7 +71,7 @@ const Sound = {
       }
     });
     ['pointerdown', 'keydown', 'touchend'].forEach(ev => document.addEventListener(ev, unlock, true));
-    [...SOUND_FILES.music, SOUND_FILES.result].forEach(url => url && this.load(url)); // vorladen
+    [...SOUND_FILES.music, SOUND_FILES.result, ...Object.values(SOUND_FILES.fx)].forEach(url => url && this.load(url)); // vorladen
   },
 
   get blocked() { return !!this.ctx && this.ctx.state !== 'running'; },
