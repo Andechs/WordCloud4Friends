@@ -68,6 +68,11 @@ button:disabled { opacity: 0.45; cursor: not-allowed; }
 .game { display: flex; flex-direction: column; gap: 12px; }
 .game-head { display: flex; gap: 16px; align-items: baseline; flex-wrap: wrap; font-weight: 600; }
 .game-head .stars { color: var(--accent); letter-spacing: 0.1em; }
+.sound-control { margin-left: auto; display: inline-flex; align-items: center; gap: 8px; align-self: center; }
+.sound-control .sound-toggle { margin: 0; padding: 4px 10px; font-size: 1rem; min-width: 0; }
+.sound-control .sound-toggle.blocked { animation: sound-blink 1.2s ease-in-out infinite; }
+.sound-control .sound-volume { width: 90px; padding: 0; border: 0; background: none; accent-color: var(--accent); }
+@keyframes sound-blink { 50% { opacity: 0.45; } }
 .cloud-wrap {
   position: relative; height: min(60vh, 560px); min-height: 280px; border-radius: 18px; overflow: hidden;
   background: radial-gradient(ellipse at center, rgba(124, 77, 255, 0.18), rgba(0, 0, 0, 0.35) 70%);

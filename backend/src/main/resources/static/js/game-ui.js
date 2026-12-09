@@ -42,6 +42,8 @@ class GameScreen {
     this.overlay = container.querySelector('.overlay');
     this.banner = container.querySelector('.banner');
     this.controls = container.querySelector('.controls');
+    this.sound = new SoundDirector();
+    this.root.querySelector('.game-head').appendChild(createSoundControl());
   }
 
   render(game, myId) {
@@ -52,6 +54,8 @@ class GameScreen {
     this.root.querySelector('.stars').textContent = round ? stars(round.difficulty) : '';
     this.root.querySelector('.word-count').textContent = round ? `${round.words.length} / ${round.totalWords} Wörter` : '';
     if (round) Countdown.set(round.remainingMs);
+
+    this.sound.update(game);
 
     // Wolke
     this.cloud.setAnimation(game.settings);
