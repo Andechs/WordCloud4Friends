@@ -77,4 +77,3 @@ Alle Musik-Loops stammen von [Pixabay](https://pixabay.com) und stehen unter der
 | `clock-ticking.mp3` | dragon-studio: „Slow Cinematic Clock Ticking“ (357979) |
 | `dreamtime-loop.mp3` | deejaycoxknot: „Dreamtime Loop 120“ (435578) |
 | `heartbeat-loop.mp3` | yarzur_ofc: „SFX6 Horror Suspense Hiding Heartbeat Loop“ (323052) |
-| `somethings-brewing.mp3` | kaazoom: „Something's Brewing, 4 sec loop, suspenseful music loop“ (491628) |
