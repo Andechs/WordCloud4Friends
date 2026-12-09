@@ -17,7 +17,6 @@ const SOUND_FILES = {
     'sounds/music/clock-ticking.mp3',
     'sounds/music/dreamtime-loop.mp3',
     'sounds/music/heartbeat-loop.mp3',
-    'sounds/music/somethings-brewing.mp3',
   ],
   fx: {
     buzzer: null,     // jemand hat gebuzzert
