@@ -58,3 +58,23 @@ Die Kommunikation läuft über einen WebSocket unter `/ws` (JSON-Nachrichten, si
 | `words` | von vage (zuerst eingeblendet) nach eindeutig (zuletzt) sortiert |
 
 Eine spätere Premium-Version soll Rätsel per KI erzeugen.
+
+## Sound
+
+Während die Wörter erscheinen, läuft Hintergrundmusik. Pro Rätsel wird zufällig ein Loop gewählt (nie derselbe wie im vorigen Rätsel) und die ganze Runde über wiederholt. Beim Buzzern, am Rundenende und im Endstand blendet die Musik aus; geht die Runde nach einer falschen Antwort weiter, setzt derselbe Loop wieder ein. In der Kopfzeile jeder Spielansicht gibt es einen Ton-Knopf und einen Lautstärkeregler, die Einstellung merkt sich jedes Gerät. Browser spielen Ton erst nach einem Klick oder Tastendruck ab; bis dahin blinkt der Knopf „Ton an?“.
+
+Die Dateien liegen unter `backend/src/main/resources/static/sounds/` und werden in `static/js/sound.js` (`SOUND_FILES`) eingetragen:
+
+- `sounds/music/` Hintergrund-Loops
+- `sounds/fx/` Effekte; vorbereitet sind `buzzer`, `correct`, `wrong`, `unsolved` und `final` (Endabrechnung). Datei ablegen und den Pfad in `SOUND_FILES.fx` statt `null` eintragen, dann spielen sie automatisch an der passenden Stelle.
+
+### Quellen
+
+Alle Musik-Loops stammen von [Pixabay](https://pixabay.com) und stehen unter der [Pixabay-Inhaltslizenz](https://pixabay.com/service/license-summary/) (kostenlos nutzbar, keine Namensnennung nötig).
+
+| Datei | Original auf Pixabay |
+|---|---|
+| `clock-ticking.mp3` | dragon-studio: „Slow Cinematic Clock Ticking“ (357979) |
+| `dreamtime-loop.mp3` | deejaycoxknot: „Dreamtime Loop 120“ (435578) |
+| `heartbeat-loop.mp3` | yarzur_ofc: „SFX6 Horror Suspense Hiding Heartbeat Loop“ (323052) |
+| `somethings-brewing.mp3` | kaazoom: „Something's Brewing, 4 sec loop, suspenseful music loop“ (491628) |
