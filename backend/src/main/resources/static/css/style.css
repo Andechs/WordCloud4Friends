@@ -134,6 +134,7 @@ button:disabled { opacity: 0.45; cursor: not-allowed; }
 .answer-form input { font-size: 1.3rem; }
 .answer-form button { margin: 0; }
 .secret { padding: 10px 14px; border-radius: 10px; background: rgba(255, 179, 0, 0.12); border: 1px dashed var(--accent); }
+.secret button.small { padding: 4px 12px; font-size: 0.85rem; margin-left: 8px; }
 .host-buttons { display: flex; flex-wrap: wrap; gap: 8px; }
 .host-buttons button { margin: 0; }
 .range-row { display: flex; align-items: center; gap: 12px; }
