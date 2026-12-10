@@ -33,6 +33,11 @@ const SOUND_FILES = {
 
 const MUSIC_FADE_SECONDS = 0.6;
 
+/** Relative Lautstärke einzelner Loops (Standard 1). Ergebnismusik um 30 % leiser (Wunsch Christian). */
+const TRACK_VOLUME = {
+  [SOUND_FILES.result]: 0.7,
+};
+
 const Sound = {
   ctx: null,
   master: null,
@@ -154,7 +159,7 @@ const Sound = {
     source.connect(gain);
     const now = this.ctx.currentTime;
     gain.gain.setValueAtTime(0, now);
-    gain.gain.linearRampToValueAtTime(1, now + MUSIC_FADE_SECONDS);
+    gain.gain.linearRampToValueAtTime(TRACK_VOLUME[url] ?? 1, now + MUSIC_FADE_SECONDS);
     source.start(now);
     this.musicSource = { source, gain };
   },
