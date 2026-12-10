@@ -228,6 +228,12 @@
   $('running').addEventListener('click', e => {
     const action = e.target.dataset.action;
     if (!action) return;
+    if (action === 'reveal' || action === 'hide') {
+      // Nur lokal: die Lösung bleibt verborgen, bis der Spielleiter sie aufdeckt (so kann er mitraten).
+      revealedRound = action === 'reveal' ? currentRoundKey : null;
+      if (lastRender) render(...lastRender);
+      return;
+    }
     if (action === 'end' && e.target.dataset.confirm !== 'yes') {
       e.target.dataset.confirm = 'yes';
       e.target.textContent = 'Wirklich beenden?';
@@ -238,7 +244,11 @@
 
   let lastSettings = null;
   let lastControls = null;
+  let lastRender = null;
+  let currentRoundKey = null; // Runde, deren Lösung gerade angezeigt werden darf
+  let revealedRound = null;
   function render(state, secret) {
+    lastRender = [state, secret];
     const s = state.settings;
     // Felder mit dem Stand des Servers füllen, aber nie das Feld, in dem gerade getippt wird.
     if (JSON.stringify(s) !== lastSettings) {
@@ -289,9 +299,14 @@
     if (state.state === 'RUNNING' && round) {
       const undecided = round.phase === 'REVEALING' || (round.phase === 'RESOLVED' && round.result.team === null);
       const w = round.lastWrong;
-      controls = (secret ? `<div class="secret">Lösung (nur für dich): <b>${escapeHtml(secret.answer)}</b>` +
-          (secret.acceptedAnswers.length ? ` <span class="muted">· auch: ${secret.acceptedAnswers.map(escapeHtml).join(', ')}</span>` : '') +
-          `</div>` : '') +
+      currentRoundKey = round.number;
+      const revealed = revealedRound === round.number;
+      controls = (secret ? (revealed
+          ? `<div class="secret">Lösung (nur für dich): <b>${escapeHtml(secret.answer)}</b>` +
+            (secret.acceptedAnswers.length ? ` <span class="muted">· auch: ${secret.acceptedAnswers.map(escapeHtml).join(', ')}</span>` : '') +
+            ` <button class="secondary small" data-action="hide">Verbergen</button></div>`
+          : `<div class="secret">Lösung verborgen, du kannst mitraten. <button class="secondary small" data-action="reveal">Lösung anzeigen</button></div>`)
+        : '') +
         `<div class="host-buttons">` +
         (w && undecided ? `<button data-action="accept">„${escapeHtml(w.answer || '…')}“ von ${escapeHtml(w.name)} doch richtig werten</button>` : '') +
         (round.phase === 'RESOLVED'
