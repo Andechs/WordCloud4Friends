@@ -12,6 +12,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
@@ -28,10 +29,18 @@ public class GameService {
     private final SecureRandom random = new SecureRandom();
     private final PuzzleRepository puzzles;
     private final Duration ttl;
+    private final GameEventListener events;
 
-    public GameService(PuzzleRepository puzzles, @Value("${wordcloud.game-ttl-hours:12}") long ttlHours) {
+    @Autowired
+    public GameService(PuzzleRepository puzzles, @Value("${wordcloud.game-ttl-hours:12}") long ttlHours,
+            GameEventListener events) {
         this.puzzles = puzzles;
         this.ttl = Duration.ofHours(ttlHours);
+        this.events = events;
+    }
+
+    public GameService(PuzzleRepository puzzles, long ttlHours) {
+        this(puzzles, ttlHours, GameEventListener.NONE);
     }
 
     public CreatedGame create() {
@@ -39,6 +48,7 @@ public class GameService {
         do {
             game = new Game(randomCode(), puzzles.countByDifficulty());
         } while (games.putIfAbsent(game.code(), game) != null);
+        game.setEventListener(events);
         return new CreatedGame(game.code(), game.hostToken());
     }
 
@@ -64,7 +74,14 @@ public class GameService {
     @Scheduled(fixedDelay = 15 * 60 * 1000)
     void removeExpired() {
         Instant limit = Instant.now().minus(ttl);
-        games.values().removeIf(g -> g.createdAt().isBefore(limit));
+        long now = System.currentTimeMillis();
+        games.values().removeIf(g -> {
+            if (g.createdAt().isBefore(limit)) {
+                g.abandon(now);
+                return true;
+            }
+            return false;
+        });
     }
 
     private String randomCode() {

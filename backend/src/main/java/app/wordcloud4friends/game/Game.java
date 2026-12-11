@@ -28,6 +28,8 @@ public final class Game {
     static final int AUTO_TEAM_SIZE = 2;
 
     private final String code;
+    /** Eindeutig, auch wenn ein Code später wieder vergeben wird. */
+    private final String id = UUID.randomUUID().toString();
     private final String hostToken = UUID.randomUUID().toString();
     private final Instant createdAt = Instant.now();
     /** Anzahl der Rätsel je Schwierigkeit (Index = Schwierigkeit). */
@@ -44,6 +46,8 @@ public final class Game {
     private List<Puzzle> playlist = List.of();
     private int[] scores = new int[0];
     private Round round;
+    private GameEventListener events = GameEventListener.NONE;
+    private long startedAt;
 
     Game(String code, int[] puzzlesPerDifficulty, Random random) {
         this.code = code;
@@ -72,6 +76,15 @@ public final class Game {
 
     public String code() {
         return code;
+    }
+
+    public String id() {
+        return id;
+    }
+
+    /** Empfänger für Spielereignisse, z. B. das Spielprotokoll. */
+    public synchronized void setEventListener(GameEventListener listener) {
+        this.events = listener == null ? GameEventListener.NONE : listener;
     }
 
     public Instant createdAt() {
@@ -213,6 +226,8 @@ public final class Game {
         playlist = List.copyOf(candidates.subList(0, settings.rounds()));
         scores = new int[teamCount];
         state = GameState.RUNNING;
+        startedAt = now;
+        logGameStarted();
         startRound(0, now);
     }
 
@@ -245,7 +260,7 @@ public final class Game {
                         r.revealed++;
                         r.nextRevealAt = now + settings.wordIntervalMs();
                     } else {
-                        resolveUnsolved(now);
+                        resolveUnsolved("all_words_shown");
                     }
                     return true;
                 }
@@ -280,6 +295,8 @@ public final class Game {
         round.buzz = new Round.Buzz(p.id(), p.name(), p.team(), round.revealed);
         round.phase = Phase.BUZZED;
         round.phaseEndsAt = now + settings.answerSeconds() * 1000L;
+        emit("buzz", "round", round.number, "player", p.name(), "team", teamName(p.team()), "teamIndex", p.team(),
+                "wordsShown", round.revealed);
     }
 
     public synchronized void answer(String playerId, String text, long now) {
@@ -293,7 +310,7 @@ public final class Game {
         }
         if (AnswerChecker.isCorrect(round.puzzle, given)) {
             Round.Buzz b = round.buzz;
-            award(b.name(), b.team(), b.wordsShown(), given, now);
+            award(b.name(), b.team(), b.wordsShown(), given, "correct_answer");
         } else {
             wrongAnswer(given, now);
         }
@@ -310,7 +327,7 @@ public final class Game {
         }
         scores[w.team()] += w.penalty();
         round.lastWrong = null;
-        award(w.name(), w.team(), w.wordsShown(), w.text(), now);
+        award(w.name(), w.team(), w.wordsShown(), w.text(), "accepted_by_host");
     }
 
     /** Der Spielleiter beendet die Runde (oder überspringt die Lösungsanzeige). */
@@ -319,19 +336,31 @@ public final class Game {
         if (round.phase == Phase.RESOLVED) {
             nextRound(now);
         } else {
-            resolveUnsolved(now);
+            resolveUnsolved("skipped_by_host");
         }
     }
 
-    public synchronized void finish() {
+    public synchronized void finish(long now) {
         requireRunning();
         state = GameState.FINISHED;
+        logGameFinished("ended_by_host", now);
+    }
+
+    /** Das Spiel wird aufgeräumt, ohne dass es zu Ende gespielt wurde. */
+    public synchronized void abandon(long now) {
+        if (state == GameState.RUNNING) {
+            logGameFinished("abandoned", now);
+        }
     }
 
     private void startRound(int index, long now) {
         round = new Round(index + 1, playlist.get(index));
         round.phase = Phase.INTRO;
         round.phaseEndsAt = now + INTRO_MS;
+        emit("round_started", "round", round.number, "of", playlist.size(), "puzzleId", round.puzzle.id(),
+                "solution", round.puzzle.answer(), "difficulty", round.puzzle.difficulty(),
+                "words", round.puzzle.words().size(), "connectedPlayers",
+                players.values().stream().filter(Player::connected).count());
     }
 
     private void nextRound(long now) {
@@ -339,15 +368,20 @@ public final class Game {
             startRound(round.number, now);
         } else {
             state = GameState.FINISHED;
+            logGameFinished("completed", now);
         }
     }
 
-    private void award(String name, int team, int wordsShown, String given, long now) {
+    private void award(String name, int team, int wordsShown, String given, String outcome) {
         int points = Scoring.points(round.puzzle.difficulty(), wordsShown, round.puzzle.words().size());
         scores[team] += points;
         round.result = new Round.Result(round.puzzle.answer(), name, team, points, given);
         round.buzz = null;
         round.phase = Phase.RESOLVED;
+        emit("round_ended", "round", round.number, "puzzleId", round.puzzle.id(), "solution", round.puzzle.answer(),
+                "difficulty", round.puzzle.difficulty(), "outcome", outcome, "player", name, "team", teamName(team),
+                "teamIndex", team, "answer", given, "points", points, "wordsShown", wordsShown,
+                "words", round.puzzle.words().size(), "scores", scoreMap());
     }
 
     private void wrongAnswer(String given, long now) {
@@ -358,19 +392,83 @@ public final class Game {
         round.lockedTeams.add(b.team());
         round.lastWrong = new Round.WrongAnswer(b.playerId(), b.name(), b.team(), given, b.wordsShown(), penalty);
         round.buzz = null;
+        emit("wrong_answer", "round", round.number, "player", b.name(), "team", teamName(b.team()),
+                "teamIndex", b.team(), "answer", given, "timeout", given.isEmpty() && now >= round.phaseEndsAt,
+                "wordsShown", b.wordsShown(), "penalty", penalty);
         boolean anyTeamLeft = players.values().stream().anyMatch(p -> !round.lockedTeams.contains(p.team()));
         if (anyTeamLeft) {
             round.phase = Phase.REVEALING;
             round.nextRevealAt = now + settings.wordIntervalMs();
         } else {
-            resolveUnsolved(now);
+            resolveUnsolved("all_teams_locked");
         }
     }
 
-    private void resolveUnsolved(long now) {
+    private void resolveUnsolved(String outcome) {
         round.result = new Round.Result(round.puzzle.answer(), null, null, 0, null);
         round.buzz = null;
         round.phase = Phase.RESOLVED;
+        emit("round_ended", "round", round.number, "puzzleId", round.puzzle.id(), "solution", round.puzzle.answer(),
+                "difficulty", round.puzzle.difficulty(), "outcome", outcome, "points", 0, "wordsShown", round.revealed,
+                "words", round.puzzle.words().size(), "lockedTeams",
+                round.lockedTeams.stream().sorted().map(this::teamName).toList(), "scores", scoreMap());
+    }
+
+    // ------------------------------------------------------------------ Protokoll
+
+    private void emit(String event, Object... keyValues) {
+        Map<String, Object> data = new LinkedHashMap<>();
+        for (int i = 0; i < keyValues.length; i += 2) {
+            data.put((String) keyValues[i], keyValues[i + 1]);
+        }
+        try {
+            events.onEvent(this, event, data);
+        } catch (RuntimeException e) {
+            // Das Protokoll darf das Spiel nie stören.
+        }
+    }
+
+    private void logGameStarted() {
+        List<Map<String, Object>> teams = new ArrayList<>();
+        for (int t = 0; t < teamCount; t++) {
+            int team = t;
+            String captainName = captain(t).map(Player::name).orElse(null);
+            Map<String, Object> m = new LinkedHashMap<>();
+            m.put("index", t);
+            m.put("name", teamName(t));
+            m.put("captain", captainName);
+            m.put("players", players.values().stream().filter(p -> p.team() == team).map(Player::name).toList());
+            teams.add(m);
+        }
+        emit("game_started", "createdAt", createdAt.toString(), "settings", settings, "playerCount", players.size(),
+                "teamCount", teamCount, "teams", teams, "puzzles",
+                playlist.stream().map(p -> Map.of("id", p.id(), "solution", p.answer(), "difficulty", p.difficulty()))
+                        .toList());
+    }
+
+    private void logGameFinished(String reason, long now) {
+        List<Map<String, Object>> ranking = new ArrayList<>();
+        for (int t = 0; t < scores.length; t++) {
+            Map<String, Object> m = new LinkedHashMap<>();
+            m.put("team", teamName(t));
+            m.put("teamIndex", t);
+            m.put("score", scores[t]);
+            ranking.add(m);
+        }
+        ranking.sort((a, b) -> Integer.compare((int) b.get("score"), (int) a.get("score")));
+        int best = ranking.isEmpty() ? 0 : (int) ranking.get(0).get("score");
+        List<Object> winners = ranking.stream().filter(m -> (int) m.get("score") == best).map(m -> m.get("team")).toList();
+        emit("game_finished", "reason", reason, "roundsPlayed", round == null ? 0
+                : (round.phase == Phase.RESOLVED ? round.number : round.number - 1), "roundsPlanned", playlist.size(),
+                "durationSeconds", Math.max(0, (now - startedAt) / 1000), "ranking", ranking, "winners", winners);
+    }
+
+    private Map<String, Integer> scoreMap() {
+        Map<String, Integer> m = new LinkedHashMap<>();
+        for (int t = 0; t < scores.length; t++) {
+            m.put(teamName(t), scores[t]);
+        }
+        return m;
     }
 
     // ------------------------------------------------------------------ Ansicht

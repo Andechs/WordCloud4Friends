@@ -65,7 +65,7 @@ public class GameSocketHandler extends TextWebSocketHandler {
                 case "start" -> hostAction(session, (game, now) -> games.start(game, now));
                 case "accept" -> hostAction(session, (game, now) -> game.acceptLastAnswer(now));
                 case "skip" -> hostAction(session, (game, now) -> game.skipRound(now));
-                case "end" -> hostAction(session, (game, now) -> game.finish());
+                case "end" -> hostAction(session, (game, now) -> game.finish(now));
                 default -> throw new GameException("Unbekannte Nachricht: " + type);
             }
         } catch (GameException e) {

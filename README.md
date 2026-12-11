@@ -80,3 +80,13 @@ Alle Sounds stammen von [Pixabay](https://pixabay.com) und stehen unter der [Pix
 | `epic-cinematic-result.mp3` | alexzavesa: „Epic Cinematic Loop 26s“ (601009), Ergebnis-Loop |
 | `fx/buzzer-alarm.mp3` | freesound_community: „Sci-Fi Facility Alarm Loop“ (96113), Buzzer-Effekt |
 | `heartbeat-loop.mp3` | yarzur_ofc: „SFX6 Horror Suspense Hiding Heartbeat Loop“ (323052) |
+
+## Spielprotokoll
+
+Jedes gestartete Spiel wird als JSON Lines (ein Ereignis pro Zeile) protokolliert, standardmäßig in
+`logs/games.jsonl` neben der JAR-Datei (auf dem Server `/opt/wordcloud4friends/logs/games.jsonl`).
+Einstellbar über `wordcloud.game-log.file` und `wordcloud.game-log.enabled`.
+
+Ereignisse: `game_started` (Einstellungen, Teams mit Kapitän und Spielern, Rätselliste), `round_started`,
+`buzz`, `wrong_answer`, `round_ended` (Ergebnis, Punkte, Zwischenstand), `game_finished` (Grund, Dauer,
+Rangliste, Sieger). Jede Zeile hat `ts` (UTC), `local` (Europe/Berlin), `gameId`, `code` und `event`.
