@@ -14,13 +14,33 @@ class PuzzleRepositoryTest {
 
     private final PuzzleRepository repository = new PuzzleRepository();
 
+    /** Gepflegte Rätsel-Datei im Repo (wird per deploy-puzzles.ps1 auf den Server kopiert). */
+    private static final Path MAINTAINED_FILE = Path.of("..", "puzzles", "puzzles-de.json");
+
     @Test
-    void loadsPuzzlesWithTwentyDistinctWords() {
-        assertThat(repository.count()).isGreaterThanOrEqualTo(20);
+    void bundledPuzzlesAreValid() {
+        assertValid(repository);
+    }
+
+    @Test
+    void maintainedPuzzleFileIsValid() {
+        assertThat(MAINTAINED_FILE).isRegularFile();
+        PuzzleRepository maintained = new PuzzleRepository(MAINTAINED_FILE);
+        // Lädt der Server die Datei nicht (ungültig), fiele er auf den Classpath zurück.
+        assertThat(maintained.source()).isEqualTo(MAINTAINED_FILE.toString());
+        assertValid(maintained);
+        assertThat(maintained.findAll()).extracting(Puzzle::id).doesNotHaveDuplicates();
+        // Die gepflegte Datei darf nur wachsen: alle Rätsel der JAR-Kopie müssen enthalten sein.
+        assertThat(maintained.findAll()).extracting(Puzzle::id)
+                .containsAll(repository.findAll().stream().map(Puzzle::id).toList());
+    }
+
+    private static void assertValid(PuzzleRepository repo) {
+        assertThat(repo.count()).isGreaterThanOrEqualTo(20);
         for (int difficulty = 1; difficulty <= 5; difficulty++) {
-            assertThat(repository.countByDifficulty()[difficulty]).as("Stufe " + difficulty).isGreaterThanOrEqualTo(20);
+            assertThat(repo.countByDifficulty()[difficulty]).as("Stufe " + difficulty).isGreaterThanOrEqualTo(20);
         }
-        for (Puzzle p : repository.findAll()) {
+        for (Puzzle p : repo.findAll()) {
             assertThat(p.words()).as(p.id()).hasSize(20);
             assertThat(new HashSet<>(p.words())).as(p.id()).hasSize(20);
             assertThat(p.difficulty()).as(p.id()).isBetween(1, 5);
