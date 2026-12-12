@@ -48,7 +48,8 @@ Die Kommunikation läuft über einen WebSocket unter `/ws` (JSON-Nachrichten, si
 
 ## Rätsel
 
-`backend/src/main/resources/puzzles/puzzles-de.json` enthält die Prototyp-Rätsel (20 Gemeinsamkeiten mit je 20 Wörtern):
+Die Rätsel werden in `puzzles/puzzles-de.json` (Repo-Wurzel) gepflegt. Nur diese Datei wird erweitert, auch von der
+täglichen Rätsel-Aufgabe, und per `deploy\deploy-puzzles.ps1` auf den Server kopiert. Jedes Rätsel hat 20 Wörter:
 
 | Feld | Bedeutung |
 |---|---|
@@ -60,9 +61,13 @@ Die Kommunikation läuft über einen WebSocket unter `/ws` (JSON-Nachrichten, si
 
 ### Rätsel außerhalb der JAR
 
-Die Datei im Repo bleibt die Quelle (die tägliche Rätsel-Aufgabe pflegt sie dort) und wird weiterhin in die JAR
-gepackt. Zur Laufzeit liest der Server aber bevorzugt `wordcloud.puzzles.file`, standardmäßig
-`puzzles/puzzles-de.json` neben der JAR-Datei, auf dem Server also `/opt/wordcloud4friends/puzzles/puzzles-de.json`.
+Der Server liest bevorzugt `wordcloud.puzzles.file`, standardmäßig `puzzles/puzzles-de.json` neben der JAR-Datei,
+auf dem Server also `/opt/wordcloud4friends/puzzles/puzzles-de.json`. Lokal mit `mvnw spring-boot:run` wird direkt
+`puzzles/puzzles-de.json` aus dem Repo verwendet.
+
+`backend/src/main/resources/puzzles/puzzles-de.json` ist nur noch ein eingefrorener Notfall-Stand (250 Rätsel vom
+2026-12-12), der in die JAR gepackt und nicht mehr erweitert wird. `PuzzleRepositoryTest` prüft beide Dateien und
+stellt sicher, dass die gepflegte Datei alle Rätsel des Notfall-Stands enthält.
 
 - Fehlt die externe Datei, gelten die mitgelieferten Rätsel aus der JAR.
 - Die Datei wird alle 30 Sekunden auf Änderungen geprüft und **ohne Neustart** neu geladen. Laufende Spiele
@@ -78,8 +83,8 @@ powershell -File deploy\deploy-puzzles.ps1
 ```
 
 Das Skript kopiert die Datei per `scp` nach `/tmp` und legt sie per `ssh` mit Besitzer `wordcloud` atomar in
-`/opt/wordcloud4friends/puzzles/` ab. Beim normalen JAR-Deploy das Skript gleich mit ausführen, sonst bleibt auf dem
-Server die alte externe Datei aktiv, auch wenn die neue JAR neuere Rätsel enthält.
+`/opt/wordcloud4friends/puzzles/` ab. Ein JAR-Deploy ändert an den Rätseln nichts; neue Rätsel kommen nur über
+dieses Skript auf den Server.
 
 Eine spätere Premium-Version soll Rätsel per KI erzeugen.
 

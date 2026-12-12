@@ -1,9 +1,9 @@
-# Kopiert die Rätsel-Datei aus dem Repo auf den VPS. Der Server übernimmt sie innerhalb von 30 Sekunden
+# Kopiert die Rätsel-Datei puzzles/puzzles-de.json aus dem Repo auf den VPS. Der Server übernimmt sie innerhalb von 30 Sekunden
 # ohne Neustart (fehlerhafte Dateien werden ignoriert, dann bleiben die bisherigen Rätsel aktiv).
 # Aufruf aus dem Repo-Wurzelverzeichnis:  powershell -File deploy\deploy-puzzles.ps1
 param(
     [string]$Server = "administrator@85.190.113.143",
-    [string]$Source = "backend/src/main/resources/puzzles/puzzles-de.json"
+    [string]$Source = "puzzles/puzzles-de.json"
 )
 $ErrorActionPreference = "Stop"
 $target = "/opt/wordcloud4friends/puzzles"

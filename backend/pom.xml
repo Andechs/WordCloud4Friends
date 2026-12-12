@@ -57,6 +57,12 @@
             <plugin>
                 <groupId>org.springframework.boot</groupId>
                 <artifactId>spring-boot-maven-plugin</artifactId>
+                <configuration>
+                    <!-- Lokal (spring-boot:run) die gepflegte Rätsel-Datei im Repo verwenden, nicht den Stand in der JAR -->
+                    <arguments>
+                        <argument>--wordcloud.puzzles.file=${project.basedir}/../puzzles/puzzles-de.json</argument>
+                    </arguments>
+                </configuration>
             </plugin>
         </plugins>
     </build>
