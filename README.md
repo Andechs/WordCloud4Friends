@@ -55,8 +55,31 @@ Die Kommunikation läuft über einen WebSocket unter `/ws` (JSON-Nachrichten, si
 | `id` | eindeutiger Schlüssel |
 | `answer` | Lösung |
 | `acceptedAnswers` | weitere gültige Antworten |
-| `difficulty` | 1 = leicht, 2 = mittel, 3 = schwer |
+| `difficulty` | 1 = leicht, 2 = mittel, 3 = schwer, 4 = sehr schwer, 5 = extrem schwer |
 | `words` | von vage (zuerst eingeblendet) nach eindeutig (zuletzt) sortiert |
+
+### Rätsel außerhalb der JAR
+
+Die Datei im Repo bleibt die Quelle (die tägliche Rätsel-Aufgabe pflegt sie dort) und wird weiterhin in die JAR
+gepackt. Zur Laufzeit liest der Server aber bevorzugt `wordcloud.puzzles.file`, standardmäßig
+`puzzles/puzzles-de.json` neben der JAR-Datei, auf dem Server also `/opt/wordcloud4friends/puzzles/puzzles-de.json`.
+
+- Fehlt die externe Datei, gelten die mitgelieferten Rätsel aus der JAR.
+- Die Datei wird alle 30 Sekunden auf Änderungen geprüft und **ohne Neustart** neu geladen. Laufende Spiele
+  behalten ihre Rätsel, neue Spiele bekommen die neuen.
+- Ist die Datei fehlerhaft (kein gültiges JSON, Stufe außerhalb 1–5, doppelte `id`, fehlende Lösung oder Wörter),
+  wird sie ignoriert, die bisherigen Rätsel bleiben aktiv und im Log (`journalctl -u wordcloud4friends`) steht
+  eine Warnung. Jedes erfolgreiche Laden wird mit Anzahl je Stufe protokolliert.
+
+Nur die Rätsel aktualisieren (ohne neue JAR), vom PC aus dem Repo-Wurzelverzeichnis:
+
+```powershell
+powershell -File deploy\deploy-puzzles.ps1
+```
+
+Das Skript kopiert die Datei per `scp` nach `/tmp` und legt sie per `ssh` mit Besitzer `wordcloud` atomar in
+`/opt/wordcloud4friends/puzzles/` ab. Beim normalen JAR-Deploy das Skript gleich mit ausführen, sonst bleibt auf dem
+Server die alte externe Datei aktiv, auch wenn die neue JAR neuere Rätsel enthält.
 
 Eine spätere Premium-Version soll Rätsel per KI erzeugen.
 
