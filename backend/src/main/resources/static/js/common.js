@@ -40,6 +40,7 @@ function connectGame(hello, onMessage) {
     socket.addEventListener('message', e => {
       const msg = JSON.parse(e.data);
       if (msg.type === 'error') showError(msg.message);
+      if (msg.type === 'cancelled') api.stopped = true; // Spiel gibt es nicht mehr: nicht neu verbinden
       onMessage(msg);
     });
     socket.addEventListener('close', () => {
@@ -61,6 +62,18 @@ function renderTeams(container, game, myPlayerId, renderExtra) {
         `<li class="${p.captain ? 'captain' : ''} ${p.id === myPlayerId ? 'me' : ''} ${p.connected ? '' : 'offline'}">${escapeHtml(p.name)}</li>`).join('')}</ul>
       ${renderExtra ? renderExtra(team) : ''}
     </div>`).join('');
+}
+
+/** Ersetzt die Seite durch den Hinweis, dass der Spielleiter das Spiel abgebrochen hat. */
+function showCancelled(message) {
+  if (typeof Sound !== 'undefined') Sound.music(null);
+  document.querySelector('main').innerHTML = `
+    <h1>WordCloud<span class="w4">4</span>Friends</h1>
+    <section class="card cancelled-card">
+      <h2>Spiel abgebrochen</h2>
+      <p>${escapeHtml(message || 'Der Spielleiter hat das Spiel abgebrochen.')}</p>
+      <a class="button" href="index.html">Zur Startseite</a>
+    </section>`;
 }
 
 function param(name) {

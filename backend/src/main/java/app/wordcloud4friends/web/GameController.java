@@ -51,7 +51,8 @@ public class GameController {
     public Map<String, Object> info(@PathVariable String code) {
         var game = games.get(code);
         var view = game.view();
-        return Map.of("code", game.code(), "state", game.state(), "teams", view.teams(), "settings", view.settings());
+        return Map.of("code", game.code(), "state", game.state(), "teams", view.teams(), "settings", view.settings(),
+                "teamNamingLabel", view.settings().teamNaming().label());
     }
 
     /** QR-Code mit dem Beitrittslink, damit Spieler im Raum einfach mit dem Handy scannen. */

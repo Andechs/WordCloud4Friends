@@ -24,10 +24,11 @@ import org.springframework.web.socket.handler.TextWebSocketHandler;
  *
  * <p>Client an Server: {@code host} (code, token), {@code join} (code, name, team), {@code rejoin} (code, playerId),
  * {@code screen} (code), {@code switchTeam} (team), {@code buzz}, {@code answer} (text). Nur Spielleiter:
- * {@code settings} (settings), {@code start}, {@code accept}, {@code skip}, {@code end}.
+ * {@code settings} (settings), {@code start}, {@code accept}, {@code skip}, {@code end}, {@code cancel}.
  *
  * <p>Server an Client: {@code welcome} (role, playerId, name), {@code state} (game, beim Spielleiter zusätzlich
- * secret mit der Lösung), {@code error} (message).
+ * secret mit der Lösung), {@code cancelled} (der Spielleiter hat das Spiel abgebrochen, es gibt es nicht mehr),
+ * {@code error} (message).
  */
 @Component
 public class GameSocketHandler extends TextWebSocketHandler {
@@ -66,6 +67,7 @@ public class GameSocketHandler extends TextWebSocketHandler {
                 case "accept" -> hostAction(session, (game, now) -> game.acceptLastAnswer(now));
                 case "skip" -> hostAction(session, (game, now) -> game.skipRound(now));
                 case "end" -> hostAction(session, (game, now) -> game.finish(now));
+                case "cancel" -> onCancel(session);
                 default -> throw new GameException("Unbekannte Nachricht: " + type);
             }
         } catch (GameException e) {
@@ -136,6 +138,30 @@ public class GameSocketHandler extends TextWebSocketHandler {
         Game game = games.get(c.code());
         action.run(game, System.currentTimeMillis());
         broadcast(game);
+    }
+
+    /** Der Spielleiter bricht das Spiel ab: alle Teilnehmer erfahren es, danach gibt es das Spiel nicht mehr. */
+    private void onCancel(WebSocketSession session) {
+        Connection c = connection(session);
+        if (c.role() != Role.HOST) {
+            throw new GameException("Das darf nur der Spielleiter.");
+        }
+        Game game = games.get(c.code());
+        games.cancel(game, System.currentTimeMillis());
+        Map<String, Object> cancelled = Map.of("type", "cancelled",
+                "message", "Der Spielleiter hat das Spiel abgebrochen.");
+        connections.values().removeIf(other -> {
+            if (!other.code().equals(game.code())) {
+                return false;
+            }
+            send(other.session(), cancelled);
+            try {
+                other.session().close(CloseStatus.NORMAL);
+            } catch (IOException | IllegalStateException e) {
+                log.debug("Schließen von {} fehlgeschlagen", other.session().getId(), e);
+            }
+            return true;
+        });
     }
 
     private void onScreen(WebSocketSession session, JsonNode msg) {

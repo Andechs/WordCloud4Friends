@@ -96,7 +96,10 @@
   <section class="card" style="margin-top:16px">
     <div class="row" style="justify-content:space-between">
       <h2 style="margin:0">Gruppen <span class="muted" id="count"></span></h2>
-      <button id="start" disabled>Spiel starten</button>
+      <div class="row">
+        <button class="secondary" id="cancel" type="button">Dieses Spiel abbrechen</button>
+        <button id="start" disabled>Spiel starten</button>
+      </div>
     </div>
     <div class="teams" id="teams" style="margin-top:12px"></div>
   </section>
@@ -146,6 +149,10 @@
     $('minDifficulty').max = $('maxDifficulty').max = puzzlesPerDifficulty.length - 1;
     game = connectGame({ type: 'host', code, token }, msg => {
       if (msg.type === 'state') render(msg.game, msg.secret);
+      if (msg.type === 'cancelled') {
+        localStorage.removeItem('host:' + code);
+        location.href = 'index.html';
+      }
     });
 
     // Jede Änderung geht sofort an den Server; der schickt allen den neuen Stand.
@@ -231,6 +238,21 @@
   $('motionSpeed').addEventListener('input', showRangeValues);
   $('rotation').addEventListener('input', showRangeValues);
   $('start').addEventListener('click', () => game.send({ type: 'start' }));
+  // Abbrechen hebt das Spiel auf und informiert alle Spieler; darum erst nach einem zweiten Klick.
+  $('cancel').addEventListener('click', () => {
+    if (!game) { location.href = 'index.html'; return; }
+    if ($('cancel').dataset.confirm !== 'yes') {
+      $('cancel').dataset.confirm = 'yes';
+      $('cancel').textContent = 'Wirklich abbrechen? Alle Spieler werden informiert.';
+      clearTimeout($('cancel').timer);
+      $('cancel').timer = setTimeout(() => {
+        $('cancel').dataset.confirm = '';
+        $('cancel').textContent = 'Dieses Spiel abbrechen';
+      }, 5000);
+      return;
+    }
+    game.send({ type: 'cancel' });
+  });
   $('running').addEventListener('click', e => {
     const action = e.target.dataset.action;
     if (!action) return;
@@ -288,6 +310,7 @@
     const inLobby = state.state === 'LOBBY';
     $('lobby').classList.toggle('hidden', !inLobby);
     $('start').classList.toggle('hidden', !inLobby);
+    $('cancel').classList.toggle('hidden', state.state === 'FINISHED');
     const occupied = state.teams.filter(t => t.players.length > 0).length;
     const ready = s.teamAssignment === 'AUTO' ? state.playerCount >= s.minTeams : occupied >= s.minTeams;
     $('start').disabled = state.playerCount === 0 || !ready;

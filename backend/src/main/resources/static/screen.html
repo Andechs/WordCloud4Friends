@@ -42,6 +42,7 @@
   let settings = null;
   $('show-rules').addEventListener('click', () => RulesDialog.open({ settings }));
   connectGame({ type: 'screen', code }, msg => {
+    if (msg.type === 'cancelled') { showCancelled(msg.message); return; }
     if (msg.type !== 'state') return;
     const state = msg.game;
     settings = state.settings;
