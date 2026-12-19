@@ -33,9 +33,17 @@
     <div class="card">
       <h2>Hallo <span id="me"></span>!</h2>
       <p class="muted" id="status">Warte, bis der Spielleiter das Spiel startet …</p>
+      <div class="test-buzzer">
+        <button class="buzzer" id="test-buzzer" type="button">PROBE</button>
+        <div class="hint" id="test-buzzer-hint">Probier den Buzzer aus! Hier passiert noch nichts.</div>
+      </div>
     </div>
     <div class="teams" id="teams" style="margin-top:16px"></div>
     <div class="row" style="margin-top:12px"><button class="secondary hidden" id="new-team">Neues Team gründen</button></div>
+    <div class="card rules-card" style="margin-top:16px">
+      <h2>So wird gespielt</h2>
+      <div id="rules"></div>
+    </div>
   </section>
 
   <section class="hidden player-game" id="running"></section>
@@ -43,6 +51,7 @@
 <script src="js/common.js"></script>
 <script src="js/cloud.js"></script>
 <script src="js/sound.js"></script>
+<script src="js/rules.js"></script>
 <script src="js/game-ui.js"></script>
 <script>
   const code = (param('code') || '').toUpperCase();
@@ -57,6 +66,8 @@
   let screen = null;
   let lastControlsKey = null;
   let current = null;
+  let rulesKey = null;
+  let testBuzzes = 0;
 
   function showJoinForm() {
     $('join-card').classList.remove('hidden');
@@ -128,6 +139,12 @@
         && !(myTeam && myTeam.players.length === 1);
       $('new-team').classList.toggle('hidden', !canFound);
       $('new-team').dataset.team = state.teams.length;
+      // Anleitung nur neu zeichnen, wenn sich etwas Relevantes ändert (sonst klappen Beispiele wieder zu)
+      const key = JSON.stringify([state.settings, captain]);
+      if (key !== rulesKey) {
+        rulesKey = key;
+        renderRules($('rules'), { settings: state.settings, captain });
+      }
       return;
     }
 
@@ -186,11 +203,32 @@
     if (navigator.vibrate) navigator.vibrate(80);
   }
 
+  const TEST_BUZZ_REPLIES = [
+    'Genau so! Im Spiel friert jetzt die Wolke ein und du tippst die Gemeinsamkeit ein.',
+    'Sehr gut, schnelle Finger! Aber erst buzzern, wenn du die Gemeinsamkeit erkannt hast.',
+    'Du hast es raus. Gleich geht es richtig los!',
+    'Der Buzzer funktioniert, versprochen. 😄',
+  ];
+  function testBuzz() {
+    Sound.effect('buzzer');
+    if (navigator.vibrate) navigator.vibrate(80);
+    $('test-buzzer-hint').textContent = TEST_BUZZ_REPLIES[Math.min(testBuzzes++, TEST_BUZZ_REPLIES.length - 1)];
+    $('test-buzzer').classList.remove('pressed');
+    void $('test-buzzer').offsetWidth;
+    $('test-buzzer').classList.add('pressed');
+  }
+  $('test-buzzer').addEventListener('click', testBuzz);
+
   document.addEventListener('keydown', e => {
+    if (e.code !== 'Space' || document.activeElement.tagName === 'INPUT' || RulesDialog.isOpen) return;
     const btn = $('buzzer');
-    if (e.code === 'Space' && btn && !btn.disabled && document.activeElement.tagName !== 'INPUT') {
+    const inLobby = !$('lobby').classList.contains('hidden');
+    if (btn && !btn.disabled && !inLobby) {
       e.preventDefault();
       buzz();
+    } else if (inLobby) {
+      e.preventDefault();
+      testBuzz();
     }
   });
 

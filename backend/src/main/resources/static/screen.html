@@ -20,6 +20,7 @@
         <p class="lead">Mit dem Handy scannen oder Code eingeben:</p>
         <div class="code" id="code"></div>
         <p class="muted" id="count"></p>
+        <button class="secondary" id="show-rules" type="button">Spielanleitung zeigen</button>
       </div>
       <img class="qr" id="qr" alt="QR-Code zum Beitreten">
     </div>
@@ -30,6 +31,7 @@
 <script src="js/common.js"></script>
 <script src="js/cloud.js"></script>
 <script src="js/sound.js"></script>
+<script src="js/rules.js"></script>
 <script src="js/game-ui.js"></script>
 <script>
   const code = (param('code') || '').toUpperCase();
@@ -37,9 +39,12 @@
   let screen = null;
   $('code').textContent = code;
   $('qr').src = `api/games/${code}/qr.png`;
+  let settings = null;
+  $('show-rules').addEventListener('click', () => RulesDialog.open({ settings }));
   connectGame({ type: 'screen', code }, msg => {
     if (msg.type !== 'state') return;
     const state = msg.game;
+    settings = state.settings;
     const inLobby = state.state === 'LOBBY';
     $('lobby').classList.toggle('hidden', !inLobby);
     $('running').classList.toggle('hidden', inLobby);

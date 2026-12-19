@@ -146,3 +146,57 @@ button:disabled { opacity: 0.45; cursor: not-allowed; }
 li.offline { opacity: 0.5; }
 li.offline::after { content: " (offline)"; font-size: 0.8em; }
 .range-row output.difficulty-stars { min-width: 5ch; text-align: left; letter-spacing: 1px; }
+
+/* ---------------------------------------------------------------- Spielanleitung */
+.rules-card { margin-top: 24px; }
+.rules h3 { margin: 22px 0 8px; font-size: 1.1rem; color: var(--accent); }
+.rules p { margin: 0 0 8px; }
+.rules-principle { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); align-items: center; }
+.rules-principle h3 { margin-top: 0; }
+.rules-demo {
+  position: relative; height: 170px; border-radius: 14px; overflow: hidden; border: 1px solid var(--border);
+  background: radial-gradient(ellipse at center, rgba(124, 77, 255, 0.22), rgba(0, 0, 0, 0.35) 70%);
+}
+.rules-demo-cloud span {
+  position: absolute; transform: translate(-50%, -50%); white-space: nowrap; font-weight: 700; color: #cfd3f5;
+  animation: pop 1s cubic-bezier(0.2, 0.9, 0.3, 1.3); transition: opacity 1s, color 1s, text-shadow 1s;
+}
+.rules-demo-cloud span.newest { color: var(--accent); text-shadow: 0 0 14px rgba(255, 179, 0, 0.7); }
+.rules-demo-solution {
+  position: absolute; left: 0; right: 0; bottom: 0; padding: 8px 12px; text-align: center;
+  background: rgba(13, 16, 33, 0.85); opacity: 0; transform: translateY(100%); transition: opacity 0.4s, transform 0.4s;
+}
+.rules-demo-solution.show { opacity: 1; transform: none; }
+.rules-steps { list-style: none; margin: 18px 0 0; padding: 0; display: grid; gap: 10px; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); }
+.rules-steps li { display: flex; gap: 10px; align-items: flex-start; padding: 12px; border-radius: 12px; background: rgba(0, 0, 0, 0.25); }
+.rules-icon { font-size: 1.6rem; line-height: 1; }
+.rules-levels { display: grid; gap: 8px; }
+.rules-level { border-radius: 12px; background: rgba(0, 0, 0, 0.25); border-left: 4px solid var(--accent); }
+.rules-level.inactive { opacity: 0.5; border-left-color: var(--border); }
+.rules-level summary { cursor: pointer; padding: 10px 14px; display: grid; gap: 2px; list-style: none; }
+.rules-level summary::-webkit-details-marker { display: none; }
+.rules-level-head { display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; }
+.rules-stars { color: var(--accent); letter-spacing: 0.08em; min-width: 5.5em; }
+.rules-points { margin-left: auto; color: var(--muted); font-size: 0.9rem; }
+.rules-example { font-style: italic; }
+.rules-example::after { content: "  ▸ Lösung"; font-style: normal; color: var(--accent); font-size: 0.85rem; }
+.rules-level[open] .rules-example::after { content: ""; }
+.rules-answer { padding: 0 14px 10px; }
+.rules-list { margin: 0; padding-left: 20px; }
+.rules-list li { margin-bottom: 4px; }
+.rules-button { margin: 0; padding: 4px 11px; font-size: 1rem; font-weight: 700; align-self: center; }
+.rules-dialog {
+  position: fixed; inset: 0; z-index: 50; display: flex; align-items: flex-start; justify-content: center;
+  padding: 24px 12px; background: rgba(5, 6, 15, 0.75); overflow-y: auto;
+}
+.rules-dialog-box { width: 100%; max-width: 860px; background: var(--bg2); }
+.rules-dialog-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.rules-dialog-head h2 { margin: 0; }
+.rules-close { margin: 0; padding: 6px 12px; }
+.screen .rules-dialog-box { max-width: 1300px; font-size: 1.35rem; }
+.screen .rules-demo { height: 220px; }
+.test-buzzer { display: flex; align-items: center; gap: 16px; margin-top: 12px; flex-wrap: wrap; }
+.test-buzzer .buzzer { width: 110px; height: 110px; font-size: 1rem; margin: 0; }
+.test-buzzer .hint { text-align: left; flex: 1; min-width: 180px; color: var(--muted); }
+.test-buzzer .buzzer.pressed { animation: test-buzz 0.4s ease; }
+@keyframes test-buzz { 30% { transform: scale(0.9); } 60% { transform: scale(1.08); } }

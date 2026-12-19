@@ -14,7 +14,7 @@
 <body>
 <main>
   <h1>WordCloud<span class="w4">4</span>Friends</h1>
-  <p class="lead">Wörter tauchen nacheinander in einer Wolke auf. Wer zuerst erkennt, was sie gemeinsam haben, drückt den Buzzer!</p>
+  <p class="lead">Wörter tauchen nacheinander in einer Wolke auf. Wer zuerst erkennt, was sie gemeinsam haben, drückt den Buzzer! <a href="#how-to">So wird gespielt</a></p>
 
   <div class="grid">
     <section class="card">
@@ -32,9 +32,16 @@
       </form>
     </section>
   </div>
+
+  <section class="card rules-card" id="how-to">
+    <h2>So wird gespielt</h2>
+    <div id="rules"></div>
+  </section>
 </main>
 <script src="js/common.js"></script>
+<script src="js/rules.js"></script>
 <script>
+  renderRules(document.getElementById('rules'));
   document.getElementById('create').addEventListener('click', async () => {
     const res = await fetch('api/games', { method: 'POST' });
     if (!res.ok) { showError('Spiel konnte nicht angelegt werden.'); return; }

@@ -43,10 +43,21 @@ class GameScreen {
     this.banner = container.querySelector('.banner');
     this.controls = container.querySelector('.controls');
     this.sound = new SoundDirector();
-    this.root.querySelector('.game-head').appendChild(createSoundControl());
+    const head = this.root.querySelector('.game-head');
+    head.appendChild(createSoundControl());
+    if (typeof createRulesButton === 'function') {
+      head.appendChild(createRulesButton(() => {
+        const game = this.game;
+        if (!game) return {};
+        const myTeam = game.teams.find(t => t.players.some(p => p.id === this.myId));
+        return { settings: game.settings, captain: !!myTeam && myTeam.captainId === this.myId, compact: true };
+      }));
+    }
   }
 
   render(game, myId) {
+    this.game = game;
+    this.myId = myId;
     const round = game.state === 'FINISHED' ? null : game.round;
     const team = i => game.teams[i];
     const teamLabel = i => `<span class="team-tag" style="--team:${team(i).color}">${escapeHtml(team(i).name)}</span>`;
