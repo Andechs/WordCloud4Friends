@@ -205,3 +205,8 @@ li.offline::after { content: " (offline)"; font-size: 0.8em; }
 .game-facts { list-style: none; padding: 0; margin: 14px 0 0; display: grid; gap: 4px; }
 .game-facts .stars { color: var(--accent); letter-spacing: 1px; }
 .cancelled-card { text-align: center; }
+
+/* Footer like tools.tiredsoft.de: link to the games portal */
+.site-footer { text-align: center; padding: 24px; color: var(--muted); font-size: .85rem; }
+.site-footer a { color: var(--muted); }
+.site-footer a:hover { color: var(--accent); }
