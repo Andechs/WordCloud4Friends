@@ -71,6 +71,16 @@ public class GameService {
         game.start(shuffled, now);
     }
 
+    /**
+     * Bricht ein Spiel ab und entfernt es: Danach kann niemand mehr beitreten oder sich wieder anmelden.
+     * Ein laufendes Spiel wird im Spielprotokoll als abgebrochen vermerkt.
+     */
+    public void cancel(Game game, long now) {
+        if (games.remove(game.code(), game)) {
+            game.abandon(now);
+        }
+    }
+
     @Scheduled(fixedDelay = 15 * 60 * 1000)
     void removeExpired() {
         Instant limit = Instant.now().minus(ttl);

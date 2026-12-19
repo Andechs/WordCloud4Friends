@@ -20,8 +20,9 @@
     <form id="join-form">
       <label for="name">Dein Name</label>
       <input id="name" maxlength="20" autocomplete="nickname" required>
+      <ul class="game-facts" id="game-facts"></ul>
       <div id="team-choice">
-        <label for="team">Gruppe</label>
+        <label for="team">Gruppe <span class="muted" id="team-naming"></span></label>
         <select id="team"><option value="">Automatisch zuteilen</option></select>
       </div>
       <p class="muted hidden" id="auto-hint">Die Teams werden automatisch und ausgeglichen zugeteilt.</p>
@@ -75,7 +76,10 @@
       const info = await res.json();
       if (!res.ok) { showError(info.message); $('join-form').querySelector('button').disabled = true; return; }
       if (info.state !== 'LOBBY') { showError('Das Spiel läuft schon, ein Beitritt ist nicht mehr möglich.'); }
-      const auto = info.settings.teamAssignment === 'AUTO';
+      const s = info.settings;
+      const auto = s.teamAssignment === 'AUTO';
+      $('team-naming').textContent = `(${info.teamNamingLabel})`;
+      $('game-facts').innerHTML = gameFacts(s, auto ? info.teamNamingLabel : null).map(f => `<li>${f}</li>`).join('');
       $('team-choice').classList.toggle('hidden', auto);
       $('auto-hint').classList.toggle('hidden', !auto);
       $('team').querySelectorAll('option[data-team]').forEach(o => o.remove());
@@ -85,6 +89,19 @@
         $('team').insertAdjacentHTML('beforeend', `<option data-team value="${info.teams.length}">Neues Team gründen</option>`);
       }
     });
+  }
+
+  /** Kurzinfos zum Spiel, wie der Spielleiter es eingestellt hat (HTML, schon escaped); namingLabel nur ohne Gruppenwahl. */
+  function gameFacts(s, namingLabel) {
+    const teams = s.minTeams === s.maxTeams ? `${s.minTeams}` : `${s.minTeams} bis ${s.maxTeams}`;
+    const stars = n => `<span class="stars" title="Stufe ${n}">${'★'.repeat(n)}</span>`;
+    const levels = s.minDifficulty === s.maxDifficulty
+      ? `Stufe ${s.minDifficulty} ${stars(s.minDifficulty)}`
+      : `Stufe ${s.minDifficulty} ${stars(s.minDifficulty)} bis ${s.maxDifficulty} ${stars(s.maxDifficulty)}`;
+    return [
+      `<b>Gruppen:</b> ${teams}${namingLabel ? ` (${escapeHtml(namingLabel)})` : ''}`,
+      `<b>Schwierigkeit:</b> ${levels}`,
+    ];
   }
 
   function connect(hello) {
@@ -100,6 +117,9 @@
         game.close();
         game = null;
         if (hello.type === 'rejoin') { localStorage.removeItem(storageKey); showJoinForm(); }
+      } else if (msg.type === 'cancelled') {
+        localStorage.removeItem(storageKey);
+        showCancelled(msg.message);
       } else if (msg.type === 'state' && myId) {
         render(msg.game);
       }

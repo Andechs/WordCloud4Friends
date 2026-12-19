@@ -200,3 +200,8 @@ li.offline::after { content: " (offline)"; font-size: 0.8em; }
 .test-buzzer .hint { text-align: left; flex: 1; min-width: 180px; color: var(--muted); }
 .test-buzzer .buzzer.pressed { animation: test-buzz 0.4s ease; }
 @keyframes test-buzz { 30% { transform: scale(0.9); } 60% { transform: scale(1.08); } }
+
+/* Beitrittsseite: Eckdaten des Spiels */
+.game-facts { list-style: none; padding: 0; margin: 14px 0 0; display: grid; gap: 4px; }
+.game-facts .stars { color: var(--accent); letter-spacing: 1px; }
+.cancelled-card { text-align: center; }
