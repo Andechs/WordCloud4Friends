@@ -43,6 +43,7 @@ class GameScreen {
     this.banner = container.querySelector('.banner');
     this.controls = container.querySelector('.controls');
     this.sound = new SoundDirector();
+    Sound.usePage(this.role);
     const head = this.root.querySelector('.game-head');
     head.appendChild(createSoundControl());
     if (typeof createRulesButton === 'function') {

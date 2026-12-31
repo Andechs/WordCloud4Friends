@@ -90,7 +90,7 @@ Eine spätere Premium-Version soll Rätsel per KI erzeugen.
 
 ## Sound
 
-Während die Wörter erscheinen, läuft Hintergrundmusik. Pro Rätsel wird zufällig ein Loop gewählt (nie derselbe wie im vorigen Rätsel) und die ganze Runde über wiederholt. Beim Buzzern blendet die Musik aus; geht die Runde nach einer falschen Antwort weiter, setzt derselbe Loop wieder ein. Während die Lösung einer Runde und der Endstand zu sehen sind, läuft ein eigener Ergebnis-Loop (`SOUND_FILES.result`). In der Kopfzeile jeder Spielansicht gibt es einen Ton-Knopf und einen Lautstärkeregler, die Einstellung merkt sich jedes Gerät. Browser spielen Ton erst nach einem Klick oder Tastendruck ab; bis dahin blinkt der Knopf „Ton an?“.
+Während die Wörter erscheinen, läuft Hintergrundmusik. Pro Rätsel wird zufällig ein Loop gewählt (nie derselbe wie im vorigen Rätsel) und die ganze Runde über wiederholt. Beim Buzzern blendet die Musik aus; geht die Runde nach einer falschen Antwort weiter, setzt derselbe Loop wieder ein. Während die Lösung einer Runde und der Endstand zu sehen sind, läuft ein eigener Ergebnis-Loop (`SOUND_FILES.result`). In der Kopfzeile jeder Spielansicht gibt es einen Ton-Knopf und einen Lautstärkeregler, die Einstellung merkt sich jedes Gerät. Der Ton ist auf dem Großbildschirm und bei den Spielern anfangs an, auf der Seite der Spielleitung aus; an/aus wird je Seite getrennt gespeichert. Browser spielen Ton erst nach einem Klick oder Tastendruck ab; bis dahin blinkt der Knopf „Ton an?“.
 
 Die Dateien liegen unter `backend/src/main/resources/static/sounds/` und werden in `static/js/sound.js` (`SOUND_FILES`) eingetragen:
 
