@@ -38,6 +38,16 @@ const TRACK_VOLUME = {
   [SOUND_FILES.result]: 0.7,
 };
 
+/**
+ * Ton an/aus je Seite: eigener Speicherplatz, damit z. B. Spielleitung und Großbildschirm im selben Browser
+ * unabhängig voneinander sind. mutedByDefault gilt, solange auf der Seite noch nichts umgeschaltet wurde.
+ */
+const SOUND_PAGES = {
+  HOST: { mutedKey: 'sound:muted:host', mutedByDefault: true },
+  SCREEN: { mutedKey: 'sound:muted:screen', mutedByDefault: false },
+  PLAYER: { mutedKey: 'sound:muted', mutedByDefault: false },
+};
+
 const Sound = {
   ctx: null,
   master: null,
@@ -52,8 +62,19 @@ const Sound = {
   listeners: new Set(),
 
   settings: {
-    muted: localStorage.getItem('sound:muted') === '1',
+    muted: false, // wird in usePage() gesetzt
     volume: Number(localStorage.getItem('sound:volume') ?? 0.6),
+  },
+
+  page: SOUND_PAGES.PLAYER,
+
+  /** Lädt die Ton-Einstellung der Seite; role: PLAYER, HOST oder SCREEN */
+  usePage(role) {
+    this.page = SOUND_PAGES[role] || SOUND_PAGES.PLAYER;
+    const stored = localStorage.getItem(this.page.mutedKey);
+    this.settings.muted = stored === null ? this.page.mutedByDefault : stored === '1';
+    this.applyVolume();
+    this.notify();
   },
 
   init() {
@@ -86,7 +107,7 @@ const Sound = {
 
   setMuted(muted) {
     this.settings.muted = muted;
-    localStorage.setItem('sound:muted', muted ? '1' : '0');
+    localStorage.setItem(this.page.mutedKey, muted ? '1' : '0');
     this.applyVolume();
     if (this.ctx) this.ctx.resume();
     this.notify();
