@@ -10,6 +10,8 @@ import java.util.concurrent.BlockingQueue;
 import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.client.TestRestTemplate;
@@ -60,6 +62,15 @@ class WordCloudApplicationTest {
 
         host.close();
         player.close();
+    }
+
+    /** Ohne Versionsnummer liefern Cloudflare und Browser nach einem Deployment noch stundenlang alte Skripte. */
+    @ParameterizedTest
+    @ValueSource(strings = {"index.html", "host.html", "join.html", "screen.html"})
+    void scriptsAndStylesCarryTheBuildVersion(String page) {
+        String html = rest.getForObject("/" + page, String.class);
+        assertThat(html).containsPattern("src=\"js/common\\.js\\?v=\\d{14}\"");
+        assertThat(html).doesNotContain("@asset.version@").doesNotContainPattern("\"(js|css)/[^\"?]+\"");
     }
 
     private WebSocketSession connect(BlockingQueue<JsonNode> inbox) throws Exception {
