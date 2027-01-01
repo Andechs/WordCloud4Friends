@@ -51,12 +51,14 @@ class GameEventsTest {
         assertThat(teams.get(0)).containsEntry("captain", "Anna").containsEntry("players", List.of("Anna", "Ben"));
         assertThat(teams.get(1)).containsEntry("players", List.of("Carla"));
 
-        assertThat(events.get(3).data()).containsEntry("player", "Carla").containsEntry("answer", "Honig")
-                .containsEntry("timeout", false);
+        assertThat(events.get(3).data()).containsEntry("player", "Carla").containsEntry("timeout", false);
         Map<String, Object> solved = events.get(5).data();
         assertThat(solved).containsEntry("outcome", "correct_answer").containsEntry("player", "Anna")
                 .containsEntry("wordsShown", 2).containsEntry("teamIndex", 0);
         assertThat(events.get(7).data()).containsEntry("outcome", "skipped_by_host").containsEntry("points", 0);
+
+        assertThat(events.toString()).doesNotContainIgnoringCase("Honig").doesNotContainIgnoringCase("Bienen")
+                .doesNotContainIgnoringCase("Schach");
 
         Map<String, Object> finished = events.get(8).data();
         assertThat(finished).containsEntry("reason", "completed").containsEntry("roundsPlayed", 2)

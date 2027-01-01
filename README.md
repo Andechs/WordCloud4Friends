@@ -119,6 +119,6 @@ Jedes gestartete Spiel wird als JSON Lines (ein Ereignis pro Zeile) protokollier
 `logs/games.jsonl` neben der JAR-Datei (auf dem Server `/opt/wordcloud4friends/logs/games.jsonl`).
 Einstellbar über `wordcloud.game-log.file` und `wordcloud.game-log.enabled`.
 
-Ereignisse: `game_started` (Einstellungen, Teams mit Kapitän und Spielern, Rätselliste), `round_started`,
+Ereignisse: `game_started` (Einstellungen, Teams mit Kapitän und Spielern), `round_started`,
 `buzz`, `wrong_answer`, `round_ended` (Ergebnis, Punkte, Zwischenstand), `game_finished` (Grund, Dauer,
-Rangliste, Sieger). Jede Zeile hat `ts` (UTC), `local` (Europe/Berlin), `gameId`, `code` und `event`.
+Rangliste, Sieger). Eingegebene Antworten, Lösungen und Rätsel-IDs werden nicht protokolliert. Jede Zeile hat `ts` (UTC), `local` (Europe/Berlin), `gameId`, `code` und `event`.
